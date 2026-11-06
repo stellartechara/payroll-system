@@ -12,6 +12,5 @@ class RolesSeeder extends Seeder
         foreach (['super_admin', 'hr_admin', 'manager', 'director', 'employee'] as $name) {
             Role::findOrCreate($name, 'web');
         }
-        $this->call(RolesSeeder::class);
     }
 }

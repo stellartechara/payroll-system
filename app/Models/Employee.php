@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Audit\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Employee extends Model
 {
-    use SoftDeletes;
+    use Auditable, SoftDeletes;
+
+    /** Kolom ini tidak pernah ditulis ke audit log, hanya penanda bahwa kolom berubah. */
+    protected array $auditMasked = ['nik_ktp', 'nik_ktp_hash', 'npwp', 'bank_account'];
 
     protected $fillable = [
         'position_id', 'employee_number', 'name', 'join_date', 'end_date',
