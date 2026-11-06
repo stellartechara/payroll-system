@@ -1,0 +1,24 @@
+<?php
+
+return [
+    'role_labels' => [
+        'super_admin' => 'Super Admin',
+        'hr_admin' => 'HR Admin',
+        'manager' => 'HR/Finance Manager',
+        'director' => 'Direksi',
+        'employee' => 'Karyawan',
+    ],
+
+    // slug => judul dan peran yang berhak (SRS bab 2)
+    'items' => [
+        'karyawan' => ['title' => 'Data Karyawan', 'roles' => ['hr_admin']],
+        'jabatan' => ['title' => 'Data Jabatan', 'roles' => ['hr_admin']],
+        'variabel-bulanan' => ['title' => 'Absensi & Variabel Bulanan', 'roles' => ['hr_admin']],
+        'payroll' => ['title' => 'Payroll Bulanan', 'roles' => ['hr_admin', 'manager', 'director']],
+        'berkas-bank' => ['title' => 'Berkas Pembayaran Bank', 'roles' => ['director']],
+        'audit-log' => ['title' => 'Audit Log', 'roles' => ['manager', 'super_admin']],
+        'parameter-regulasi' => ['title' => 'Parameter Regulasi', 'roles' => ['super_admin']],
+        'pengguna' => ['title' => 'Manajemen Pengguna', 'roles' => ['super_admin']],
+        'slip-gaji' => ['title' => 'Slip Gaji Saya', 'roles' => ['employee']],
+    ],
+];
