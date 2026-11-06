@@ -19,6 +19,7 @@ final readonly class PayrollResult
         public int $terRateBps,
         public int $pph21,
         public int $takeHomePay,
+        public bool $noTaxIdPenaltyApplied = false,
     ) {
     }
 }

@@ -8,10 +8,11 @@ final readonly class PayrollInput
 {
     public function __construct(
         public string $ptkpStatus,
-        public int $grossCash,        // penghasilan tunai yang diterima karyawan
-        public int $bpjsWageBase,     // basis iuran BPJS karyawan
-        public int $jkkJkmWageBase,   // basis JKK/JKM (perlu diverifikasi, lihat catatan)
+        public int $grossCash,
+        public int $bpjsWageBase,
+        public int $jkkJkmWageBase,
         public int $otherDeductions = 0,
+        public bool $hasTaxId = true,   // NPWP atau NIK yang valid sebagai identitas pajak
     ) {
     }
 }

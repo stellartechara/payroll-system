@@ -9,6 +9,7 @@ final class PayrollCalculator
     public function __construct(
         private readonly BpjsParams $bpjs,
         private readonly TerRateTable $ter,
+        private readonly int $noTaxIdMultiplierBps = 12000, // 120%, verifikasi ke ketentuan terbaru
     ) {
     }
 
@@ -26,7 +27,8 @@ final class PayrollCalculator
 
         $category = TerCategory::fromPtkp($in->ptkpStatus);
         $rateBps = $this->ter->rateBps($category, $grossTax);
-        $pph21 = Money::percentOf($grossTax, $rateBps);
+        $multiplier = $in->hasTaxId ? 10000 : $this->noTaxIdMultiplierBps;
+        $pph21 = Money::rate($grossTax, $rateBps, $multiplier);
 
         $takeHomePay = $in->grossCash - $bpjsEmployee - $pph21 - $in->otherDeductions;
 
@@ -43,6 +45,7 @@ final class PayrollCalculator
             terRateBps: $rateBps,
             pph21: $pph21,
             takeHomePay: $takeHomePay,
+            noTaxIdPenaltyApplied: !$in->hasTaxId,
         );
     }
 }
