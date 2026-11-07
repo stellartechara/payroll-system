@@ -99,7 +99,7 @@ class AuthAccessTest extends TestCase
         $this->get('/modules/parameter-regulasi')->assertForbidden();
         $this->get('/modules/berkas-bank')->assertForbidden();
         $this->get('/modules/pengguna')->assertForbidden();
-        $this->get('/modules/karyawan')->assertOk();
+        $this->get('/karyawan')->assertOk();
     }
 
     public function test_karyawan_hanya_boleh_membuka_slip_gaji(): void
@@ -107,8 +107,8 @@ class AuthAccessTest extends TestCase
         $this->actingAs($this->userWithRole('employee'));
 
         $this->get('/modules/slip-gaji')->assertOk();
-        $this->get('/modules/payroll')->assertForbidden();
-        $this->get('/modules/karyawan')->assertForbidden();
+        $this->get('/payroll')->assertForbidden();
+        $this->get('/karyawan')->assertForbidden();
     }
 
     public function test_hanya_direksi_yang_boleh_membuka_berkas_bank(): void

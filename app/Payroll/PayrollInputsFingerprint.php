@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Payroll;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/** Sidik jari semua masukan perhitungan satu periode. Berubah jika ada masukan yang berubah. */
+final class PayrollInputsFingerprint
+{
+    public function forPeriod(int $periodId): string
+    {
+        $period = DB::table('payroll_periods')->where('id', $periodId)->first()
+            ?? throw new \RuntimeException('Periode payroll tidak ditemukan.');
+
+        $first = Carbon::create((int) $period->year, (int) $period->month, 1)->startOfDay();
+        $last = $first->copy()->endOfMonth();
+
+        $employees = EmployeeScope::query($first, $last)->with('position')->orderBy('id')->get()
+            ->map(fn ($e) => [
+                $e->id,
+                $e->position_id,
+                (int) $e->position->base_salary,
+                (int) $e->position->fixed_allowance,
+                $e->ptkp_status,
+                $e->hasTaxId(),
+                $e->join_date->format('Y-m-d'),
+                $e->end_date?->format('Y-m-d'),
+            ])->all();
+
+        $variables = DB::table('monthly_variables')->where('period_id', $periodId)
+            ->orderBy('employee_id')->get(['employee_id', 'bonus', 'penalty', 'cash_advance'])
+            ->map(fn ($r) => [(int) $r->employee_id, (int) $r->bonus, (int) $r->penalty, (int) $r->cash_advance])->all();
+
+        $overtime = DB::table('overtime_entries')->where('period_id', $periodId)
+            ->orderBy('employee_id')->orderBy('work_date')
+            ->get(['employee_id', 'work_date', 'day_type', 'minutes'])
+            ->map(fn ($r) => [(int) $r->employee_id, (string) $r->work_date, $r->day_type, (int) $r->minutes])->all();
+
+        $regulation = [
+            DB::table('regulation_parameters')->orderBy('id')->get(['key', 'value', 'effective_from'])->all(),
+            DB::table('ter_rates')->orderBy('id')->get(['category', 'min_gross', 'max_gross', 'rate_bps', 'effective_from'])->all(),
+            DB::table('overtime_multipliers')->orderBy('id')
+                ->get(['day_type', 'work_pattern', 'tier_order', 'tier_minutes', 'multiplier_x100', 'effective_from'])->all(),
+        ];
+
+        return hash('sha256', json_encode([
+            'pattern' => (string) config('payroll.work_pattern', '5'),
+            'employees' => $employees,
+            'variables' => $variables,
+            'overtime' => $overtime,
+            'regulation' => $regulation,
+        ], JSON_THROW_ON_ERROR));
+    }
+}

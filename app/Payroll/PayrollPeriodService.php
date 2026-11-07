@@ -6,10 +6,13 @@ namespace App\Payroll;
 
 use App\Models\Employee;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class PayrollPeriodService
 {
+    private const WEEKLY_OVERTIME_LIMIT_MINUTES = 18 * 60;
+
     public function __construct(private readonly RegulationProvider $regulation)
     {
     }
@@ -46,14 +49,10 @@ final class PayrollPeriodService
             DB::table('payroll_items')->where('period_id', $periodId)->delete();
 
             $variables = DB::table('monthly_variables')->where('period_id', $periodId)->get()->keyBy('employee_id');
+            $entries = DB::table('overtime_entries')->where('period_id', $periodId)
+                ->orderBy('work_date')->get()->groupBy('employee_id');
 
-            $employees = Employee::with('position')
-                ->whereDate('join_date', '<=', $last->toDateString())
-                ->where(function ($q) use ($first) {
-                    $q->whereNull('end_date')->orWhereDate('end_date', '>=', $first->toDateString());
-                })
-                ->orderBy('id')
-                ->get();
+            $employees = EmployeeScope::query($first, $last)->with('position')->orderBy('id')->get();
 
             $warnings = [];
 
@@ -64,8 +63,6 @@ final class PayrollPeriodService
                 }
 
                 $v = $variables->get($employee->id);
-                $weekdayMinutes = (int) ($v->overtime_weekday_minutes ?? 0);
-                $holidayMinutes = (int) ($v->overtime_holiday_minutes ?? 0);
                 $bonus = (int) ($v->bonus ?? 0);
                 $penalty = (int) ($v->penalty ?? 0);
                 $cashAdvance = (int) ($v->cash_advance ?? 0);
@@ -74,12 +71,10 @@ final class PayrollPeriodService
                 $allowance = (int) $employee->position->fixed_allowance;
                 $wage = $baseSalary + $allowance;
 
-                try {
-                    $overtimePay = $overtime->calculate($wage, OvertimeDayType::Weekday, $pattern, $weekdayMinutes)
-                        + $overtime->calculate($wage, OvertimeDayType::Holiday, $pattern, $holidayMinutes);
-                } catch (\DomainException $e) {
-                    throw new \DomainException("{$employee->name}: {$e->getMessage()}");
-                }
+                [$overtimePay, $weekdayMinutes, $holidayMinutes, $overtimeWarnings] = $this->overtime(
+                    $employee, $entries->get($employee->id, collect()), $overtime, $pattern, $wage, $first, $last
+                );
+                array_push($warnings, ...$overtimeWarnings);
 
                 $grossCash = $wage + $overtimePay + $bonus;
                 $otherDeductions = $penalty + $cashAdvance;
@@ -152,7 +147,70 @@ final class PayrollPeriodService
                 DB::table('payroll_item_lines')->insert($rows);
             }
 
+            DB::table('payroll_periods')->where('id', $periodId)->update([
+                'inputs_fingerprint' => app(PayrollInputsFingerprint::class)->forPeriod($periodId),
+                'updated_at' => now(),
+            ]);
+
             return $warnings;
         });
+    }
+
+    /**
+     * Lembur dihitung per hari (tier dan batas harian berlaku per hari), lalu dijumlahkan
+     * dan dibulatkan sekali untuk satu bulan.
+     *
+     * @param Collection<int, object> $entries
+     * @return array{0: int, 1: int, 2: int, 3: array<int, string>} [upah, menit hari kerja, menit libur, peringatan]
+     */
+    private function overtime(
+        Employee $employee,
+        Collection $entries,
+        OvertimeCalculator $calculator,
+        WorkPattern $pattern,
+        int $wage,
+        Carbon $first,
+        Carbon $last,
+    ): array {
+        $weighted = 0;
+        $weekdayMinutes = 0;
+        $holidayMinutes = 0;
+        $perWeek = [];
+
+        foreach ($entries as $entry) {
+            $date = Carbon::parse($entry->work_date);
+            $label = $date->format('d/m/Y');
+
+            if ($date->lt($first) || $date->gt($last)) {
+                throw new \DomainException("{$employee->name}: tanggal lembur {$label} di luar periode payroll.");
+            }
+
+            $type = OvertimeDayType::from($entry->day_type);
+            $minutes = (int) $entry->minutes;
+
+            try {
+                $weighted += $calculator->weightedMinutes($type, $pattern, $minutes);
+            } catch (\DomainException $e) {
+                throw new \DomainException("{$employee->name} ({$label}): {$e->getMessage()}");
+            }
+
+            if ($type === OvertimeDayType::Weekday) {
+                $weekdayMinutes += $minutes;
+                $week = $date->format('o-\WW');
+                $perWeek[$week] = ($perWeek[$week] ?? 0) + $minutes;
+            } else {
+                $holidayMinutes += $minutes;
+            }
+        }
+
+        // Minggu yang melewati batas bulan hanya terhitung sebagian, jadi ini peringatan, bukan penolakan.
+        $warnings = [];
+        foreach ($perWeek as $week => $minutes) {
+            if ($minutes > self::WEEKLY_OVERTIME_LIMIT_MINUTES) {
+                $warnings[] = "{$employee->name}: lembur hari kerja minggu {$week} melebihi 18 jam per minggu.";
+            }
+        }
+
+        return [$calculator->payFromWeighted($wage, $weighted), $weekdayMinutes, $holidayMinutes, $warnings];
     }
 }

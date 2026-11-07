@@ -9,12 +9,12 @@ return [
         'employee' => 'Karyawan',
     ],
 
-    // slug => judul dan peran yang berhak (SRS bab 2)
+    // slug => judul, peran yang berhak (SRS bab 2), dan 'route' bila modulnya sudah dibangun.
+    // Tanpa 'route', modul memakai halaman placeholder.
     'items' => [
-        'karyawan' => ['title' => 'Data Karyawan', 'roles' => ['hr_admin']],
-        'jabatan' => ['title' => 'Data Jabatan', 'roles' => ['hr_admin']],
-        'variabel-bulanan' => ['title' => 'Absensi & Variabel Bulanan', 'roles' => ['hr_admin']],
-        'payroll' => ['title' => 'Payroll Bulanan', 'roles' => ['hr_admin', 'manager', 'director']],
+        'karyawan' => ['title' => 'Data Karyawan', 'roles' => ['hr_admin'], 'route' => 'employees.index'],
+        'jabatan' => ['title' => 'Data Jabatan', 'roles' => ['hr_admin'], 'route' => 'positions.index'],
+        'payroll' => ['title' => 'Payroll Bulanan', 'roles' => ['hr_admin', 'manager', 'director'], 'route' => 'payroll.index'],
         'berkas-bank' => ['title' => 'Berkas Pembayaran Bank', 'roles' => ['director']],
         'audit-log' => ['title' => 'Audit Log', 'roles' => ['manager', 'super_admin']],
         'parameter-regulasi' => ['title' => 'Parameter Regulasi', 'roles' => ['super_admin']],

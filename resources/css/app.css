@@ -6,4 +6,77 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --color-brand-50: #eff8f7;
+    --color-brand-100: #d7eeeb;
+    --color-brand-200: #b2ded9;
+    --color-brand-500: #218b82;
+    --color-brand-600: #19766f;
+    --color-brand-700: #185f5b;
+    --color-brand-800: #194d4b;
+    --color-brand-900: #173f3e;
+    --color-ink-950: #172a35;
+}
+
+@layer base {
+    body {
+        @apply antialiased;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-600;
+    }
+}
+
+@layer components {
+    .button-primary {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800 focus-visible:outline-brand-700 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .button-secondary {
+        @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-brand-700;
+    }
+
+    .button-danger {
+        @apply inline-flex min-h-9 items-center justify-center rounded-lg px-3 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50 focus-visible:outline-red-600;
+    }
+
+    .form-input {
+        @apply mt-1.5 block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition placeholder:text-slate-400 hover:border-slate-300 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    }
+
+    .surface-card {
+        @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5;
+    }
+}
+
+html {
+    background: #f5f8f8;
+}
+
+body {
+    color: #233642;
+}
+
+.app-shell {
+    background:
+        radial-gradient(ellipse at 10% 0%, rgb(33 139 130 / 5%), transparent 34rem),
+        #f5f8f8;
+}
+
+.login-shell {
+    background:
+        radial-gradient(ellipse at 80% 10%, rgb(33 139 130 / 13%), transparent 25rem),
+        #f5f8f8;
+}
+
+.table-row {
+    @apply transition-colors hover:bg-slate-50/80;
+}
+
+.table-cell {
+    @apply whitespace-nowrap px-4 py-3.5 align-middle;
+}
+
+.field-label {
+    @apply block text-sm font-medium text-slate-700;
 }

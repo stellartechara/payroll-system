@@ -14,7 +14,34 @@ final class PayrollWorkflowService
     public function __construct(
         private readonly PayrollPeriodService $calculator,
         private readonly AuditLogger $audit,
+        private readonly PayrollInputsFingerprint $fingerprint,
     ) {
+    }
+
+    /** HR Admin membuat periode payroll baru (status draft). */
+    public function createPeriod(User $actor, int $year, int $month): int
+    {
+        $this->requireRole($actor, ['hr_admin']);
+
+        if ($month < 1 || $month > 12) {
+            throw new \InvalidArgumentException('Bulan tidak valid.');
+        }
+
+        if (DB::table('payroll_periods')->where('year', $year)->where('month', $month)->exists()) {
+            throw new \DomainException('Periode payroll tersebut sudah ada.');
+        }
+
+        return DB::transaction(function () use ($actor, $year, $month): int {
+            $id = DB::table('payroll_periods')->insertGetId([
+                'year' => $year, 'month' => $month, 'status' => 'draft',
+                'created_by' => $actor->id, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            $this->audit->log($actor->id, 'payroll.create_period', 'payroll_period', $id, null,
+                ['year' => $year, 'month' => $month]);
+
+            return $id;
+        });
     }
 
     /** HR Admin menjalankan perhitungan. @return array<int, string> peringatan */
@@ -52,6 +79,7 @@ final class PayrollWorkflowService
             }
 
             $this->requireNotPreparer($actor, $period);
+            $this->requireFreshInputs($period);
 
             DB::table('payroll_periods')->where('id', $periodId)->update([
                 'status' => 'verified', 'verified_by' => $actor->id, 'updated_at' => now(),
@@ -99,6 +127,7 @@ final class PayrollWorkflowService
             $period = $this->lockedPeriod($periodId);
             $this->requireStatus($period, ['verified'], 'disetujui');
             $this->requireNotPreparer($actor, $period);
+            $this->requireFreshInputs($period);
 
             if (config('payroll.require_distinct_approver', true)
                 && (int) $period->verified_by === $actor->id) {
@@ -131,6 +160,15 @@ final class PayrollWorkflowService
             $this->audit->log($actor->id, 'payroll.paid', 'payroll_period', $periodId,
                 ['status' => 'approved'], ['status' => 'paid']);
         });
+    }
+
+    /** Masukan tidak boleh berubah sejak perhitungan terakhir (data basi tidak boleh diverifikasi/disetujui). */
+    private function requireFreshInputs(object $period): void
+    {
+        if ($period->inputs_fingerprint === null
+            || ! hash_equals((string) $period->inputs_fingerprint, $this->fingerprint->forPeriod((int) $period->id))) {
+            throw new \DomainException('Data masukan berubah sejak perhitungan terakhir. Hitung ulang payroll sebelum melanjutkan.');
+        }
     }
 
     /** @param array<int, string> $roles */

@@ -15,7 +15,10 @@ final class DashboardController extends Controller
 
         $menu = collect(config('modules.items'))
             ->filter(fn (array $item) => $user->hasAnyRole($item['roles']))
-            ->map(fn (array $item, string $slug) => ['title' => $item['title'], 'url' => route("modules.{$slug}")])
+            ->map(fn (array $item, string $slug) => [
+                'title' => $item['title'],
+                'url' => route($item['route'] ?? "modules.{$slug}"),
+            ])
             ->values();
 
         return view('dashboard', ['menu' => $menu]);

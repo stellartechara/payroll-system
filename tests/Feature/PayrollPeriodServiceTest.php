@@ -60,6 +60,15 @@ class PayrollPeriodServiceTest extends TestCase
         ]);
     }
 
+    private function overtime(int $periodId, Employee $employee, string $date, string $type, int $minutes): void
+    {
+        DB::table('overtime_entries')->insert([
+            'period_id' => $periodId, 'employee_id' => $employee->id,
+            'work_date' => $date, 'day_type' => $type, 'minutes' => $minutes,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
     private function item(int $periodId, Employee $employee): object
     {
         return DB::table('payroll_items')
@@ -91,10 +100,10 @@ class PayrollPeriodServiceTest extends TestCase
 
         DB::table('monthly_variables')->insert([
             'period_id' => $periodId, 'employee_id' => $employee->id,
-            'overtime_weekday_minutes' => 90, 'overtime_holiday_minutes' => 0,
             'bonus' => 500_000, 'penalty' => 50_000, 'cash_advance' => 300_000,
             'created_at' => now(), 'updated_at' => now(),
         ]);
+        $this->overtime($periodId, $employee, '2026-01-12', 'weekday', 90);
 
         app(PayrollPeriodService::class)->run($periodId);
 
@@ -108,6 +117,75 @@ class PayrollPeriodServiceTest extends TestCase
         // JHT 346.000 + JP 105.474 + Kesehatan 120.000
         $this->assertEquals(571_474, $item->bpjs_employee);
         $this->assertEquals(15_673_454, $item->take_home_pay);
+    }
+
+    public function test_lembur_dihitung_per_hari_bukan_dijumlah_sebulan(): void
+    {
+        // 10 hari kerja x 1 jam. Per hari: 1 jam x 1,5 = Rp150.000, jadi total Rp1.500.000.
+        // (Jika salah dijumlah sebulan: 1,5 + 9 x 2 jam = Rp1.950.000.)
+        $employee = $this->employee($this->position(17_300_000, 0), '3301000000000006');
+        $periodId = $this->period();
+
+        foreach (['12', '13', '14', '15', '16', '19', '20', '21', '22', '23'] as $day) {
+            $this->overtime($periodId, $employee, "2026-01-{$day}", 'weekday', 60);
+        }
+
+        $warnings = app(PayrollPeriodService::class)->run($periodId);
+
+        $this->assertSame([], $warnings);
+        $this->assertEquals(18_800_000, $this->item($periodId, $employee)->gross_cash);
+    }
+
+    public function test_lembur_hari_libur_pola_6_hari_kerja(): void
+    {
+        config(['payroll.work_pattern' => '6']);
+
+        $employee = $this->employee($this->position(17_300_000, 0), '3301000000000007');
+        $periodId = $this->period();
+        $this->overtime($periodId, $employee, '2026-01-18', 'holiday', 540); // 7x2 + 1x3 + 1x4 = 21 jam setara
+
+        app(PayrollPeriodService::class)->run($periodId);
+
+        $this->assertEquals(19_400_000, $this->item($periodId, $employee)->gross_cash); // 17.300.000 + 2.100.000
+    }
+
+    public function test_lembur_hari_kerja_lebih_dari_4_jam_sehari_ditolak(): void
+    {
+        $employee = $this->employee($this->position(17_300_000, 0), '3301000000000008');
+        $periodId = $this->period();
+        $this->overtime($periodId, $employee, '2026-01-12', 'weekday', 300);
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('melebihi batas harian');
+
+        app(PayrollPeriodService::class)->run($periodId);
+    }
+
+    public function test_tanggal_lembur_di_luar_periode_ditolak(): void
+    {
+        $employee = $this->employee($this->position(17_300_000, 0), '3301000000000009');
+        $periodId = $this->period();
+        $this->overtime($periodId, $employee, '2026-02-03', 'weekday', 60);
+
+        $this->expectException(\DomainException::class);
+        $this->expectExceptionMessage('di luar periode');
+
+        app(PayrollPeriodService::class)->run($periodId);
+    }
+
+    public function test_lembur_lebih_dari_18_jam_seminggu_diberi_peringatan(): void
+    {
+        $employee = $this->employee($this->position(17_300_000, 0), '3301000000000010');
+        $periodId = $this->period();
+
+        foreach (['05', '06', '07', '08', '09'] as $day) { // Senin-Jumat, 5 x 4 jam = 20 jam
+            $this->overtime($periodId, $employee, "2026-01-{$day}", 'weekday', 240);
+        }
+
+        $warnings = app(PayrollPeriodService::class)->run($periodId);
+
+        $this->assertCount(1, $warnings);
+        $this->assertStringContainsString('18 jam', $warnings[0]);
     }
 
     public function test_hanya_status_draft_yang_boleh_dihitung(): void

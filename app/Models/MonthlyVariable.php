@@ -9,8 +9,5 @@ class MonthlyVariable extends Model
 {
     use Auditable;
 
-    protected $fillable = [
-        'period_id', 'employee_id', 'overtime_weekday_minutes', 'overtime_holiday_minutes',
-        'bonus', 'penalty', 'cash_advance',
-    ];
+    protected $fillable = ['period_id', 'employee_id', 'bonus', 'penalty', 'cash_advance'];
 }

@@ -111,14 +111,14 @@ class AuditTrailTest extends TestCase
 
         $variable = MonthlyVariable::create([
             'period_id' => $periodId, 'employee_id' => $employee->id,
-            'overtime_weekday_minutes' => 60, 'bonus' => 0,
+            'penalty' => 0, 'bonus' => 0,
         ]);
-        $variable->update(['overtime_weekday_minutes' => 180, 'bonus' => 500_000]);
+        $variable->update(['penalty' => 75_000, 'bonus' => 500_000]);
 
         $log = $this->lastLog('monthly_variable.updated');
 
-        $this->assertEquals(60, json_decode($log->old_value, true)['overtime_weekday_minutes']);
-        $this->assertEquals(180, json_decode($log->new_value, true)['overtime_weekday_minutes']);
+        $this->assertEquals(0, json_decode($log->old_value, true)['penalty']);
+        $this->assertEquals(75_000, json_decode($log->new_value, true)['penalty']);
         $this->assertEquals(500_000, json_decode($log->new_value, true)['bonus']);
     }
 
