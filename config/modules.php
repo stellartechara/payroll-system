@@ -16,7 +16,7 @@ return [
         'jabatan' => ['title' => 'Data Jabatan', 'roles' => ['hr_admin'], 'route' => 'positions.index'],
         'payroll' => ['title' => 'Payroll Bulanan', 'roles' => ['hr_admin', 'manager', 'director'], 'route' => 'payroll.index'],
         'berkas-bank' => ['title' => 'Berkas Pembayaran Bank', 'roles' => ['director']],
-        'audit-log' => ['title' => 'Audit Log', 'roles' => ['manager', 'super_admin']],
+        'audit-log' => ['title' => 'Audit Log', 'roles' => ['manager', 'super_admin'], 'route' => 'audit-log.index'],
         'parameter-regulasi' => ['title' => 'Parameter Regulasi', 'roles' => ['super_admin']],
         'pengguna' => ['title' => 'Manajemen Pengguna', 'roles' => ['super_admin']],
         'slip-gaji' => ['title' => 'Slip Gaji Saya', 'roles' => ['employee'], 'route' => 'slips.index'],

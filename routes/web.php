@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\ModulePlaceholderController;
@@ -59,6 +60,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/lembur', [PayrollInputController::class, 'addOvertime'])->name('overtime.store');
         Route::delete('/lembur/{entry}', [PayrollInputController::class, 'deleteOvertime'])->name('overtime.destroy');
     });
+
+    // Audit log: hanya baca (GET), hanya Manager dan Super Admin.
+    Route::get('/audit-log', [AuditLogController::class, 'index'])
+        ->middleware($rolesFor('audit-log'))
+        ->name('audit-log.index');
 
     // Portal karyawan: hanya slip miliknya sendiri, hanya periode berstatus Paid.
     Route::middleware($rolesFor('slip-gaji'))->prefix('slip-gaji')->name('slips.')->group(function () {
