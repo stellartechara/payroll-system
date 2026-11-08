@@ -45,7 +45,7 @@ final class LoginController extends Controller
             }
         }
 
-        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password']])) {
+        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password'], 'is_active' => true])) {
             RateLimiter::hit($ipKey, self::DECAY_SECONDS);
             RateLimiter::hit($emailKey, self::DECAY_SECONDS);
 

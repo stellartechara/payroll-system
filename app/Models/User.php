@@ -15,6 +15,12 @@ use Spatie\Permission\Traits\HasRoles;
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    /** Nilai bawaan harus sama dengan default di database, supaya objek baru (mis. di test) konsisten. */
+    protected $attributes = [
+        'is_active' => true,
+        'must_change_password' => false,
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, HasRoles;
 

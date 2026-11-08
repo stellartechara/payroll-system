@@ -9,7 +9,11 @@ use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PayrollInputController;
 use App\Http\Controllers\PositionController;
 use App\Http\Controllers\SlipController;
+use App\Http\Controllers\AccountPasswordController;
+use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\ForcePasswordChange;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -19,7 +23,7 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store']);
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', EnsureActiveUser::class, ForcePasswordChange::class])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
@@ -59,6 +63,22 @@ Route::middleware('auth')->group(function () {
         Route::get('/lembur', [PayrollInputController::class, 'overtime'])->name('overtime');
         Route::post('/lembur', [PayrollInputController::class, 'addOvertime'])->name('overtime.store');
         Route::delete('/lembur/{entry}', [PayrollInputController::class, 'deleteOvertime'])->name('overtime.destroy');
+    });
+
+    // Ganti kata sandi sendiri (semua peran). Dibatasi 5 percobaan per menit.
+    Route::get('/akun/kata-sandi', [AccountPasswordController::class, 'edit'])->name('password.edit');
+    Route::put('/akun/kata-sandi', [AccountPasswordController::class, 'update'])
+        ->middleware('throttle:5,1')->name('password.update');
+
+    // Manajemen pengguna: hanya Super Admin.
+    Route::middleware($rolesFor('pengguna'))->prefix('pengguna')->name('users.')->group(function () {
+        Route::get('/', [UserController::class, 'index'])->name('index');
+        Route::get('/tambah', [UserController::class, 'create'])->name('create');
+        Route::post('/', [UserController::class, 'store'])->name('store');
+        Route::get('/{user}/ubah', [UserController::class, 'edit'])->whereNumber('user')->name('edit');
+        Route::put('/{user}', [UserController::class, 'update'])->whereNumber('user')->name('update');
+        Route::post('/{user}/status', [UserController::class, 'status'])->whereNumber('user')->name('status');
+        Route::post('/{user}/reset-sandi', [UserController::class, 'resetPassword'])->whereNumber('user')->name('reset-password');
     });
 
     // Audit log: hanya baca (GET), hanya Manager dan Super Admin.

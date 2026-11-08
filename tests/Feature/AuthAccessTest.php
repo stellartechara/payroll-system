@@ -98,7 +98,7 @@ class AuthAccessTest extends TestCase
 
         $this->get('/modules/parameter-regulasi')->assertForbidden();
         $this->get('/modules/berkas-bank')->assertForbidden();
-        $this->get('/modules/pengguna')->assertForbidden();
+        $this->get('/pengguna')->assertForbidden();
         $this->get('/karyawan')->assertOk();
     }
 
