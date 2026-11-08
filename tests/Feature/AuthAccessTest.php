@@ -106,7 +106,7 @@ class AuthAccessTest extends TestCase
     {
         $this->actingAs($this->userWithRole('employee'));
 
-        $this->get('/modules/slip-gaji')->assertOk();
+        $this->get('/slip-gaji')->assertOk();
         $this->get('/payroll')->assertForbidden();
         $this->get('/karyawan')->assertForbidden();
     }

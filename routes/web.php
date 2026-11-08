@@ -7,6 +7,7 @@ use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PayrollInputController;
 use App\Http\Controllers\PositionController;
+use App\Http\Controllers\SlipController;
 use App\Http\Middleware\EnsureRole;
 use Illuminate\Support\Facades\Route;
 
@@ -57,6 +58,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/lembur', [PayrollInputController::class, 'overtime'])->name('overtime');
         Route::post('/lembur', [PayrollInputController::class, 'addOvertime'])->name('overtime.store');
         Route::delete('/lembur/{entry}', [PayrollInputController::class, 'deleteOvertime'])->name('overtime.destroy');
+    });
+
+    // Portal karyawan: hanya slip miliknya sendiri, hanya periode berstatus Paid.
+    Route::middleware($rolesFor('slip-gaji'))->prefix('slip-gaji')->name('slips.')->group(function () {
+        Route::get('/', [SlipController::class, 'index'])->name('index');
+        Route::get('/{period}/unduh', [SlipController::class, 'download'])->whereNumber('period')->name('download');
     });
 
     // Modul yang belum dibangun memakai halaman placeholder.

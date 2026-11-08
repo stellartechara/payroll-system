@@ -19,6 +19,6 @@ return [
         'audit-log' => ['title' => 'Audit Log', 'roles' => ['manager', 'super_admin']],
         'parameter-regulasi' => ['title' => 'Parameter Regulasi', 'roles' => ['super_admin']],
         'pengguna' => ['title' => 'Manajemen Pengguna', 'roles' => ['super_admin']],
-        'slip-gaji' => ['title' => 'Slip Gaji Saya', 'roles' => ['employee']],
+        'slip-gaji' => ['title' => 'Slip Gaji Saya', 'roles' => ['employee'], 'route' => 'slips.index'],
     ],
 ];
