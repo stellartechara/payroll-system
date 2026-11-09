@@ -25,3 +25,11 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Konfigurasi alat bantu pengembangan (bukan bagian aplikasi)
+/.claude/
+
+# Berkas kerja lokal untuk menyusun tabel TER (sumbernya publik)
+/database/data/*.pdf
+/database/data/pp58*.txt
+/database/data/*.example
