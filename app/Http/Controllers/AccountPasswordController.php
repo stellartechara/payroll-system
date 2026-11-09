@@ -22,6 +22,11 @@ final class AccountPasswordController extends Controller
 
     public function update(Request $request, AuditLogger $audit): RedirectResponse
     {
+        // Selama masih memakai kata sandi sementara, abaikan spasi atau baris baru sisa salin-tempel.
+        if ($request->user()->must_change_password) {
+            $request->merge(['current_password' => trim((string) $request->input('current_password'))]);
+        }
+
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', 'string', 'min:12', 'max:128', 'confirmed', 'different:current_password'],

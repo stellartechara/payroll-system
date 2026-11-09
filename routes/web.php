@@ -11,6 +11,8 @@ use App\Http\Controllers\PositionController;
 use App\Http\Controllers\SlipController;
 use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\RegulationController;
+use App\Http\Controllers\TerRatesController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\ForcePasswordChange;
@@ -79,6 +81,18 @@ Route::middleware(['auth', EnsureActiveUser::class, ForcePasswordChange::class])
         Route::put('/{user}', [UserController::class, 'update'])->whereNumber('user')->name('update');
         Route::post('/{user}/status', [UserController::class, 'status'])->whereNumber('user')->name('status');
         Route::post('/{user}/reset-sandi', [UserController::class, 'resetPassword'])->whereNumber('user')->name('reset-password');
+    });
+
+    // Parameter regulasi berversi: hanya Super Admin. Tidak ada edit di tempat, hanya versi baru.
+    Route::middleware($rolesFor('parameter-regulasi'))->prefix('parameter-regulasi')->name('regulation.')->group(function () {
+        Route::get('/', [RegulationController::class, 'index'])->name('index');
+        Route::post('/', [RegulationController::class, 'store'])->name('store');
+        Route::delete('/parameter/{parameter}', [RegulationController::class, 'destroy'])->whereNumber('parameter')->name('destroy');
+
+        Route::post('/ter/pratinjau', [TerRatesController::class, 'preview'])->name('ter.preview');
+        Route::get('/ter/pratinjau', [TerRatesController::class, 'show'])->name('ter.preview.show');
+        Route::post('/ter', [TerRatesController::class, 'store'])->name('ter.store');
+        Route::delete('/ter/{date}', [TerRatesController::class, 'destroy'])->where('date', '\d{4}-\d{2}-\d{2}')->name('ter.destroy');
     });
 
     // Audit log: hanya baca (GET), hanya Manager dan Super Admin.

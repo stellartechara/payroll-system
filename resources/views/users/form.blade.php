@@ -2,7 +2,6 @@
 
 @php
     $isEdit = $user->exists;
-    $input = 'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none';
     $selectedRole = old('role', $role);
     $self = $isEdit && $user->id === auth()->id();
 @endphp
@@ -10,10 +9,20 @@
 @section('title', $isEdit ? 'Ubah Pengguna' : 'Tambah Pengguna')
 
 @section('content')
-    <h1 class="text-2xl font-semibold text-slate-900">{{ $isEdit ? 'Ubah Pengguna' : 'Tambah Pengguna' }}</h1>
+    <div class="mb-6">
+        <a href="{{ route('users.index') }}" class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-brand-700">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m15 18-6-6 6-6M9 12h11" />
+            </svg>
+            Kembali ke manajemen pengguna
+        </a>
+        <p class="page-eyebrow mt-5">Akses sistem</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">{{ $isEdit ? 'Ubah pengguna' : 'Tambah pengguna' }}</h1>
+        <p class="mt-2 text-sm text-slate-500">Atur identitas login dan akses yang sesuai dengan tanggung jawab pengguna.</p>
+    </div>
 
     @if ($errors->any())
-        <ul class="mt-4 list-disc rounded bg-red-50 px-8 py-3 text-sm text-red-700" role="alert">
+        <ul class="notice-error mb-5 max-w-3xl space-y-1" role="alert">
             @foreach ($errors->all() as $message)
                 <li>{{ $message }}</li>
             @endforeach
@@ -21,56 +30,59 @@
     @endif
 
     <form method="POST" action="{{ $isEdit ? route('users.update', $user) : route('users.store') }}"
-          autocomplete="off" class="mt-6 max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+          autocomplete="off" class="surface-card max-w-3xl divide-y divide-slate-100">
         @csrf
         @if ($isEdit) @method('PUT') @endif
 
-        <div>
-            <label for="name" class="block text-sm font-medium text-slate-700">Nama</label>
-            <input id="name" name="name" type="text" required class="{{ $input }}" value="{{ old('name', $user->name) }}">
-        </div>
+        <section class="space-y-5 p-5 sm:p-7" aria-label="Informasi akun pengguna">
+            <div>
+                <label for="name" class="field-label">Nama</label>
+                <input id="name" name="name" type="text" required class="form-input" value="{{ old('name', $user->name) }}" placeholder="Nama lengkap">
+            </div>
 
-        <div>
-            <label for="email" class="block text-sm font-medium text-slate-700">Email (untuk login)</label>
-            <input id="email" name="email" type="email" required class="{{ $input }}" value="{{ old('email', $user->email) }}">
-        </div>
+            <div>
+                <label for="email" class="field-label">Email <span class="font-normal text-slate-400">(untuk login)</span></label>
+                <input id="email" name="email" type="email" required autocomplete="email" class="form-input"
+                       value="{{ old('email', $user->email) }}" placeholder="nama@perusahaan.co.id">
+            </div>
 
-        <div>
-            <label for="role" class="block text-sm font-medium text-slate-700">Peran</label>
-            <select id="role" name="role" required class="{{ $input }}" onchange="toggleEmployee(this.value)">
-                <option value="">Pilih peran</option>
-                @foreach (config('modules.role_labels') as $value => $label)
-                    <option value="{{ $value }}" @selected($selectedRole === $value)>{{ $label }}</option>
-                @endforeach
-            </select>
-            @if ($self)
-                <p class="mt-1 text-xs text-slate-500">Peran akun sendiri tidak dapat diubah.</p>
-            @endif
-        </div>
+            <div>
+                <label for="role" class="field-label">Peran</label>
+                <select id="role" name="role" required class="form-input" onchange="toggleEmployee(this.value)">
+                    <option value="">Pilih peran</option>
+                    @foreach (config('modules.role_labels') as $value => $label)
+                        <option value="{{ $value }}" @selected($selectedRole === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @if ($self)
+                    <p class="mt-2 text-xs text-slate-500">Peran akun sendiri tidak dapat diubah.</p>
+                @endif
+            </div>
 
-        <div id="employee-field" class="{{ $selectedRole === 'employee' ? '' : 'hidden' }}">
-            <label for="employee_id" class="block text-sm font-medium text-slate-700">Karyawan yang ditautkan</label>
-            <select id="employee_id" name="employee_id" class="{{ $input }}">
-                <option value="">Pilih karyawan</option>
-                @foreach ($employees as $employee)
-                    <option value="{{ $employee->id }}" @selected((int) old('employee_id', $user->employee_id) === $employee->id)>
-                        {{ $employee->employee_number }} - {{ $employee->name }}
-                    </option>
-                @endforeach
-            </select>
-            <p class="mt-1 text-xs text-slate-500">Hanya karyawan yang belum memiliki akun yang ditampilkan.</p>
-        </div>
+            <div id="employee-field" class="{{ $selectedRole === 'employee' ? '' : 'hidden' }}">
+                <label for="employee_id" class="field-label">Karyawan yang ditautkan</label>
+                <select id="employee_id" name="employee_id" class="form-input">
+                    <option value="">Pilih karyawan</option>
+                    @foreach ($employees as $employee)
+                        <option value="{{ $employee->id }}" @selected((int) old('employee_id', $user->employee_id) === $employee->id)>
+                            {{ $employee->employee_number }} - {{ $employee->name }}
+                        </option>
+                    @endforeach
+                </select>
+                <p class="mt-2 text-xs text-slate-500">Hanya karyawan yang belum memiliki akun yang ditampilkan.</p>
+            </div>
 
-        @unless ($isEdit)
-            <p class="rounded bg-slate-50 px-3 py-2 text-xs text-slate-600">
-                Sistem membuat kata sandi sementara dan menampilkannya satu kali setelah akun dibuat.
-                Pengguna wajib menggantinya saat login pertama.
-            </p>
-        @endunless
+            @unless ($isEdit)
+                <p class="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3 text-sm leading-6 text-brand-900">
+                    Sistem membuat kata sandi sementara dan menampilkannya satu kali setelah akun dibuat.
+                    Pengguna wajib menggantinya saat login pertama.
+                </p>
+            @endunless
+        </section>
 
-        <div class="flex gap-3">
-            <button type="submit" class="rounded bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">Simpan</button>
-            <a href="{{ route('users.index') }}" class="rounded border border-slate-300 px-4 py-2 hover:bg-slate-100">Batal</a>
+        <div class="flex flex-col-reverse gap-3 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+            <a href="{{ route('users.index') }}" class="button-secondary">Batal</a>
+            <button type="submit" class="button-primary">{{ $isEdit ? 'Simpan perubahan' : 'Buat pengguna' }}</button>
         </div>
     </form>
 

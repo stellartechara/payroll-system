@@ -210,7 +210,16 @@ final class UserController extends Controller
 
     private function temporaryPassword(): string
     {
-        return Str::password(16, true, true, false, false);
+        // Tanpa karakter yang mudah tertukar saat dibaca atau diketik: I, l, 1, O, 0.
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+        $last = strlen($alphabet) - 1;
+        $password = '';
+
+        for ($i = 0; $i < 16; $i++) {
+            $password .= $alphabet[random_int(0, $last)];
+        }
+
+        return $password;
     }
 
     private function endSessions(User $user): void

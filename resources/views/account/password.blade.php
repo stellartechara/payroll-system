@@ -1,20 +1,22 @@
 @extends('layouts.app')
 
-@php $input = 'mt-1 w-full rounded border border-slate-300 px-3 py-2 focus:border-slate-500 focus:outline-none'; @endphp
-
 @section('title', 'Ganti Kata Sandi')
 
 @section('content')
-    <h1 class="text-2xl font-semibold text-slate-900">Ganti Kata Sandi</h1>
+    <div class="mb-6">
+        <p class="page-eyebrow">Keamanan akun</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-ink-950 sm:text-3xl">Ganti kata sandi</h1>
+        <p class="mt-2 text-sm text-slate-500">Gunakan kata sandi yang kuat untuk menjaga keamanan akun Anda.</p>
+    </div>
 
     @if ($forced)
-        <p class="mt-4 max-w-xl rounded bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p class="notice-warning mb-5 max-w-2xl" role="status">
             Anda memakai kata sandi sementara. Ganti dengan kata sandi pribadi sebelum melanjutkan.
         </p>
     @endif
 
     @if ($errors->any())
-        <ul class="mt-4 max-w-xl list-disc rounded bg-red-50 px-8 py-3 text-sm text-red-700" role="alert">
+        <ul class="notice-error mb-5 max-w-2xl space-y-1" role="alert">
             @foreach ($errors->all() as $message)
                 <li>{{ $message }}</li>
             @endforeach
@@ -22,25 +24,29 @@
     @endif
 
     <form method="POST" action="{{ route('password.update') }}"
-          class="mt-6 max-w-xl space-y-4 rounded-lg border border-slate-200 bg-white p-6">
+          class="surface-card max-w-2xl divide-y divide-slate-100">
         @csrf
         @method('PUT')
 
-        <div>
-            <label for="current_password" class="block text-sm font-medium text-slate-700">Kata sandi saat ini</label>
-            <input id="current_password" name="current_password" type="password" required autocomplete="current-password" class="{{ $input }}">
-        </div>
-        <div>
-            <label for="password" class="block text-sm font-medium text-slate-700">Kata sandi baru (minimal 12 karakter)</label>
-            <input id="password" name="password" type="password" required minlength="12" autocomplete="new-password" class="{{ $input }}">
-        </div>
-        <div>
-            <label for="password_confirmation" class="block text-sm font-medium text-slate-700">Ulangi kata sandi baru</label>
-            <input id="password_confirmation" name="password_confirmation" type="password" required minlength="12" autocomplete="new-password" class="{{ $input }}">
-        </div>
+        <section class="space-y-5 p-5 sm:p-7" aria-label="Formulir kata sandi">
+            <div>
+                <label for="current_password" class="field-label">Kata sandi saat ini</label>
+                <input id="current_password" name="current_password" type="password" required autocomplete="current-password" class="form-input">
+            </div>
+            <div>
+                <label for="password" class="field-label">Kata sandi baru <span class="font-normal text-slate-400">(minimal 12 karakter)</span></label>
+                <input id="password" name="password" type="password" required minlength="12" autocomplete="new-password" class="form-input">
+            </div>
+            <div>
+                <label for="password_confirmation" class="field-label">Ulangi kata sandi baru</label>
+                <input id="password_confirmation" name="password_confirmation" type="password" required minlength="12" autocomplete="new-password" class="form-input">
+            </div>
+            <p class="rounded-lg bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">Setelah diganti, sesi Anda di perangkat lain akan diakhiri.</p>
+        </section>
 
-        <p class="text-xs text-slate-500">Setelah diganti, sesi Anda di perangkat lain akan diakhiri.</p>
-
-        <button type="submit" class="rounded bg-slate-900 px-4 py-2 font-medium text-white hover:bg-slate-700">Simpan</button>
+        <div class="flex flex-col-reverse gap-3 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+            <a href="{{ route('dashboard') }}" class="button-secondary">Batal</a>
+            <button type="submit" class="button-primary">Simpan kata sandi</button>
+        </div>
     </form>
 @endsection

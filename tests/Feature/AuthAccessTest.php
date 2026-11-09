@@ -96,7 +96,7 @@ class AuthAccessTest extends TestCase
     {
         $this->actingAs($this->userWithRole('hr_admin'));
 
-        $this->get('/modules/parameter-regulasi')->assertForbidden();
+        $this->get('/parameter-regulasi')->assertForbidden();
         $this->get('/modules/berkas-bank')->assertForbidden();
         $this->get('/pengguna')->assertForbidden();
         $this->get('/karyawan')->assertOk();

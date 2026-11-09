@@ -202,9 +202,12 @@ class UserManagementTest extends TestCase
         $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'user.deactivated')->count());
 
-        // Login ditolak dengan pesan yang sama seperti salah sandi.
+        // Login ditolak. Kata sandi benar: diberi tahu akunnya nonaktif. Kata sandi salah: pesan seragam.
         Auth::logout();
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertSessionHasErrors(['email' => 'Akun Anda dinonaktifkan. Hubungi administrator.']);
+        $this->assertGuest();
+        $this->post('/login', ['email' => $user->email, 'password' => 'salah-sandi'])
             ->assertSessionHasErrors(['email' => 'Email atau kata sandi salah.']);
         $this->assertGuest();
 

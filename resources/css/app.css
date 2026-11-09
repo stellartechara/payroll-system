@@ -47,6 +47,22 @@
     .surface-card {
         @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-900/5;
     }
+
+    .page-eyebrow {
+        @apply text-xs font-bold uppercase tracking-[0.16em] text-brand-700;
+    }
+
+    .table-heading {
+        @apply bg-slate-50/80 text-xs font-semibold uppercase tracking-wide text-slate-500;
+    }
+
+    .notice-warning {
+        @apply rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900;
+    }
+
+    .notice-error {
+        @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800;
+    }
 }
 
 html {
@@ -79,4 +95,12 @@ body {
 
 .field-label {
     @apply block text-sm font-medium text-slate-700;
+}
+
+table {
+    @apply tabular-nums;
+}
+
+summary:focus-visible {
+    @apply rounded-sm;
 }

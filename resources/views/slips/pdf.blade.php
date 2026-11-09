@@ -8,20 +8,22 @@
     <meta charset="utf-8">
     <title>Slip Gaji {{ $slip['period_label'] }}</title>
     <style>
-        @page { margin: 28px 32px; }
-        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; color: #1e293b; }
-        h1 { font-size: 16px; margin: 0; }
-        h2 { font-size: 11px; margin: 16px 0 4px 0; text-transform: uppercase; color: #475569; }
+        @page { margin: 30px 34px; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 10px; line-height: 1.45; color: #233642; }
+        h1 { font-size: 17px; margin: 0 0 3px; letter-spacing: .4px; color: #173f3e; }
+        h2 { font-size: 10px; margin: 18px 0 6px; text-transform: uppercase; letter-spacing: .7px; color: #185f5b; }
         table { width: 100%; border-collapse: collapse; }
-        td, th { padding: 4px 6px; vertical-align: top; }
+        td, th { padding: 6px 7px; vertical-align: top; }
         .right { text-align: right; }
-        .muted { color: #64748b; }
-        .head td { padding: 0 0 8px 0; border-bottom: 2px solid #1e293b; }
+        .muted { color: #647782; }
+        .head td { padding: 0 0 11px; border-bottom: 2px solid #185f5b; }
+        .head .right { color: #185f5b; font-weight: bold; }
+        .lines tr:nth-child(even) td { background: #f5f8f8; }
         .lines td { border-bottom: 1px solid #e2e8f0; }
-        .total td { font-weight: bold; border-top: 1px solid #1e293b; border-bottom: none; }
-        .thp { margin-top: 14px; border: 2px solid #1e293b; }
-        .thp td { padding: 8px 10px; font-size: 13px; font-weight: bold; }
-        .note { margin-top: 14px; font-size: 8.5px; color: #64748b; }
+        .total td { font-weight: bold; border-top: 1px solid #9dbbb8; border-bottom: none; background: #eff8f7; }
+        .thp { margin-top: 14px; border: 1px solid #185f5b; background: #eff8f7; }
+        .thp td { padding: 10px 12px; font-size: 13px; font-weight: bold; color: #173f3e; }
+        .note { margin-top: 16px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 8.5px; line-height: 1.5; color: #647782; }
     </style>
 </head>
 <body>

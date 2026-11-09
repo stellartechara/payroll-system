@@ -45,6 +45,12 @@
                 <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-800" aria-hidden="true">
                     {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
                 </span>
+                <a href="{{ route('password.edit') }}" class="button-secondary min-h-9 px-3 py-1.5">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3m-10.25 0h11.5A1.25 1.25 0 0 1 19 11.25v8.5A1.25 1.25 0 0 1 17.75 21h-11.5A1.25 1.25 0 0 1 5 19.75v-8.5A1.25 1.25 0 0 1 6.25 10z" />
+                    </svg>
+                    <span class="hidden md:inline">Kata sandi</span>
+                </a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="button-secondary min-h-9 px-3 py-1.5">
@@ -58,6 +64,7 @@
 
             <nav class="order-3 -mx-4 flex w-[calc(100%+2rem)] gap-1 overflow-x-auto border-t border-slate-100 px-4 pt-3 sm:order-none sm:mx-0 sm:w-auto sm:gap-2 sm:overflow-visible sm:border-0 sm:p-0" aria-label="Navigasi utama">
                 <a href="{{ route('dashboard') }}"
+                   @if (request()->routeIs('dashboard')) aria-current="page" @endif
                    @class([
                        'shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition',
                        'bg-brand-50 text-brand-800' => request()->routeIs('dashboard'),
@@ -67,6 +74,7 @@
                 </a>
                 @foreach ($navigation as $item)
                     <a href="{{ $item['url'] }}"
+                       @if ($item['active']) aria-current="page" @endif
                        @class([
                            'shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition',
                            'bg-brand-50 text-brand-800' => $item['active'],
