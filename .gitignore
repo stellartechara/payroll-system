@@ -33,3 +33,7 @@ Thumbs.db
 /database/data/*.pdf
 /database/data/pp58*.txt
 /database/data/*.example
+
+# Varian .env lokal (berisi kata sandi dan APP_KEY)
+.env.*
+!.env.example

@@ -145,14 +145,14 @@
                     </form>
                 @endif
 
-                @if (($isManager || $isDirector) && $period->status === 'verified')
+                @if (($isManager && $period->status === 'draft' && $hasItems) || (($isManager || $isDirector) && $period->status === 'verified'))
                     <form method="POST" action="{{ route('payroll.reject', $period) }}" class="flex w-full flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-end">
                         @csrf
                         <div class="w-full sm:max-w-md">
                             <label for="reason" class="field-label">Alasan pengembalian</label>
                             <input id="reason" type="text" name="reason" placeholder="Jelaskan perubahan yang diperlukan" required maxlength="500" class="form-input">
                         </div>
-                        <button type="submit" class="button-secondary border-red-200 text-red-700 hover:bg-red-50">Kembalikan ke Draft</button>
+                        <button type="submit" class="button-secondary border-red-200 text-red-700 hover:bg-red-50">{{ $period->status === 'draft' ? 'Kembalikan ke HR dengan catatan' : 'Kembalikan ke Draft' }}</button>
                     </form>
                 @endif
             </div>
