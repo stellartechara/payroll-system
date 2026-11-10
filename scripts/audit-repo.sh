@@ -28,8 +28,9 @@ pattern='APP_KEY=base64:[A-Za-z0-9+/=]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|g
 found=$(git grep -nIE "$pattern" -- . "$SELF" "$LOCKS" "$NPMLOCK" 2>/dev/null \
   | grep -vE '=(null|""|'"''"')[[:space:]]*$' | sed 's/=.*/=[disamarkan]/')
 if [ -n "$found" ]; then flag "Ditemukan di berkas yang dilacak (nilai disamarkan):"; echo "$found" | show; else ok "tidak ditemukan di berkas saat ini"; fi
-hist=$(git log --all -p -- . "$SELF" 2>/dev/null | grep -cE "$pattern")
-if [ "${hist:-0}" -gt 0 ]; then flag "Ditemukan $hist baris di RIWAYAT git (jalankan: git log --all -p -S'nama_kunci' untuk melacak)"; else ok "bersih di riwayat"; fi
+histlines=$(git log --all -p -- . "$SELF" "$LOCKS" "$NPMLOCK" 2>/dev/null | grep -E '^\+' | grep -E "$pattern" \
+  | grep -vE '=(null|""|'"''"')[[:space:]]*$' | sed 's/=.*/=[disamarkan]/' | sort | uniq -c)
+if [ -n "$histlines" ]; then flag "Ditemukan di RIWAYAT git (nilai disamarkan, jumlah kemunculan di kiri):"; echo "$histlines" | show; else ok "bersih di riwayat"; fi
 
 section "4. Alamat email di berkas yang dilacak (periksa manual)"
 found=$(git grep -nIoE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' -- . "$LOCKS" "$NPMLOCK" 2>/dev/null \

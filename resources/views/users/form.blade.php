@@ -43,7 +43,7 @@
             <div>
                 <label for="email" class="field-label">Email <span class="font-normal text-slate-400">(untuk login)</span></label>
                 <input id="email" name="email" type="email" required autocomplete="email" class="form-input"
-                       value="{{ old('email', $user->email) }}" placeholder="nama@perusahaan.co.id">
+                       value="{{ old('email', $user->email) }}" placeholder="nama@contoh.test">
             </div>
 
             <div>

@@ -56,7 +56,7 @@
                     <div>
                         <label for="email" class="field-label">Email</label>
                         <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus
-                               autocomplete="username" placeholder="nama@perusahaan.co.id"
+                               autocomplete="username" placeholder="nama@contoh.test"
                                @class(['form-input', 'border-red-300 focus:border-red-500 focus:ring-red-100' => $errors->has('email')])>
                         @error('email')
                             <p class="mt-1.5 text-sm text-red-700" role="alert">{{ $message }}</p>
