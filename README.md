@@ -281,7 +281,7 @@ Belum ada, dan sengaja ditulis terus terang:
 
 ## Dokumentasi
 
-- Spesifikasi kebutuhan perangkat lunak (SRS): lihat folder `docs/`.
+- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf)
 - Aturan data regulasi dan cara memperbarui tabel TER: `database/data/README.md`.
 
 ## Lisensi
