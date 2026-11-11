@@ -13,6 +13,25 @@ Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji
 - **Perhitungan PPh 21 Desember** (pajak setahun dengan tarif progresif), THR, pro-rata, dan bukti potong belum ada (Fase 2).
 - Penguncian di level database memakai **trigger MariaDB/MySQL**, jadi tidak portabel ke PostgreSQL tanpa penulisan ulang.
 
+## Tangkapan layar
+
+Seluruh data pada gambar berikut fiktif (seeder demo).
+
+![Dasbor dengan menu sesuai peran](docs/screenshots/01-dasbor.png)
+*Dasbor dengan menu sesuai peran*
+
+![Halaman periode payroll dengan aksi sesuai peran dan status](docs/screenshots/02-payroll-periode.png)
+*Halaman periode payroll dengan aksi sesuai peran dan status*
+
+![Slip gaji PDF (NPWP dan rekening tersamarkan)](docs/screenshots/03-slip-gaji.png)
+*Slip gaji PDF (NPWP dan rekening tersamarkan)*
+
+![Audit log hanya-baca dengan nilai lama dan baru](docs/screenshots/04-audit-log.png)
+*Audit log hanya-baca dengan nilai lama dan baru*
+
+![Parameter regulasi berversi dengan tanggal berlaku](docs/screenshots/05-parameter-regulasi.png)
+*Parameter regulasi berversi dengan tanggal berlaku*
+
 ## Fitur
 
 **Data induk**
