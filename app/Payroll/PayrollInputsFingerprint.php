@@ -49,6 +49,7 @@ final class PayrollInputsFingerprint
 
         return hash('sha256', json_encode([
             'pattern' => (string) config('payroll.work_pattern', '5'),
+            'prorate_method' => (string) config('payroll.prorate_method', 'calendar'),
             'employees' => $employees,
             'variables' => $variables,
             'overtime' => $overtime,

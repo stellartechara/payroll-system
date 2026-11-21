@@ -43,6 +43,7 @@ final class PayrollPeriodService
             $overtime = new OvertimeCalculator($this->regulation->overtimeRules($first));
             $pattern = WorkPattern::from((string) config('payroll.work_pattern', '5'));
             $lastCalculator = null; // hanya dibuat bila ada karyawan di masa pajak terakhir
+            $prorator = new ProrationCalculator((string) config('payroll.prorate_method', 'calendar'), $pattern);
 
             // Hitung ulang dari nol: hapus hasil lama periode ini.
             $oldIds = DB::table('payroll_items')->where('period_id', $periodId)->pluck('id');
@@ -59,9 +60,10 @@ final class PayrollPeriodService
             $warnings = [];
 
             foreach ($employees as $employee) {
-                if ($employee->join_date->gt($first)
-                    || ($employee->end_date !== null && $employee->end_date->lt($last->copy()->startOfDay()))) {
-                    $warnings[] = "{$employee->name}: masuk/keluar di tengah bulan, pro-rata belum didukung (dihitung penuh).";
+                $proration = $prorator->forMonth($first, $last, $employee->join_date, $employee->end_date);
+
+                if (! $proration->isFull()) {
+                    $warnings[] = "{$employee->name}: masuk/keluar di tengah bulan, gaji pokok dan tunjangan tetap dihitung proporsional ({$proration->describe()}).";
                 }
 
                 $v = $variables->get($employee->id);
@@ -71,21 +73,25 @@ final class PayrollPeriodService
 
                 $baseSalary = (int) $employee->position->base_salary;
                 $allowance = (int) $employee->position->fixed_allowance;
-                $wage = $baseSalary + $allowance;
+                $wage = $baseSalary + $allowance; // upah penuh sebulan: dasar lembur (1/173)
+
+                $paidBase = $proration->apply($baseSalary);
+                $paidAllowance = $proration->apply($allowance);
+                $paidWage = $paidBase + $paidAllowance;
 
                 [$overtimePay, $weekdayMinutes, $holidayMinutes, $overtimeWarnings] = $this->overtime(
                     $employee, $entries->get($employee->id, collect()), $overtime, $pattern, $wage, $first, $last
                 );
                 array_push($warnings, ...$overtimeWarnings);
 
-                $grossCash = $wage + $overtimePay + $bonus;
+                $grossCash = $paidWage + $overtimePay + $bonus;
                 $otherDeductions = $penalty + $cashAdvance;
 
                 $r = $calculator->calculate(new PayrollInput(
                     ptkpStatus: $employee->ptkp_status,
                     grossCash: $grossCash,
-                    bpjsWageBase: $wage,
-                    jkkJkmWageBase: $baseSalary, // basis JKK/JKM: gaji pokok (sesuai contoh DDTC), verifikasi
+                    bpjsWageBase: $paidWage, // iuran dari upah yang benar-benar dibayarkan bulan ini (asumsi, verifikasi ke BPJS)
+                    jkkJkmWageBase: $paidBase, // basis JKK/JKM: gaji pokok (sesuai contoh DDTC), verifikasi
                     otherDeductions: $otherDeductions,
                     hasTaxId: $employee->hasTaxId(),
                 ));
@@ -130,6 +136,9 @@ final class PayrollPeriodService
                 if ($annual !== null) {
                     $snapshot['last_period'] = $annual;
                 }
+                if (! $proration->isFull()) {
+                    $snapshot['proration'] = $proration->toArray();
+                }
 
                 $itemId = DB::table('payroll_items')->insertGetId([
                     'period_id' => $periodId,
@@ -153,9 +162,11 @@ final class PayrollPeriodService
                     default => 'PPh 21',
                 };
 
+                $suffix = $proration->isFull() ? '' : " (proporsional {$proration->describe()})";
+
                 $lines = [
-                    ['Gaji pokok', $baseSalary],
-                    ['Tunjangan tetap', $allowance],
+                    ['Gaji pokok' . $suffix, $paidBase],
+                    ['Tunjangan tetap' . $suffix, $paidAllowance],
                     ['Lembur', $overtimePay],
                     ['Bonus/insentif', $bonus],
                     ['JHT karyawan', -$r->jht],
@@ -168,7 +179,7 @@ final class PayrollPeriodService
 
                 $rows = [];
                 foreach ($lines as [$label, $amount]) {
-                    if ($amount === 0 && $label !== 'Gaji pokok') {
+                    if ($amount === 0 && ! str_starts_with($label, 'Gaji pokok')) {
                         continue;
                     }
                     $rows[] = [
