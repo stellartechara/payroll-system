@@ -157,4 +157,20 @@ class DemoSeederTest extends TestCase
             $this->assertSame(3, DB::table('payroll_periods')->count());
         }
     }
+
+    public function test_akun_karyawan_demo_kedua_tanpa_npwp_dan_slipnya_memperlihatkan_penalti(): void
+    {
+        $seeder = $this->seedDemo();
+        $worker = $this->credential($seeder, 'demo.karyawan2@contoh.test');
+        $employee = Employee::findOrFail(User::where('email', $worker['email'])->value('employee_id'));
+
+        $this->assertSame('Dimas Wicaksono', $employee->name);
+        $this->assertFalse($employee->hasTaxId());
+
+        $paid = DB::table('payroll_periods')->where('status', 'paid')->value('id');
+        $slip = app(PayslipBuilder::class)->build($paid, $employee->id);
+
+        $this->assertTrue($slip['tax']['no_tax_id_penalty']);
+        $this->assertNull($slip['employee']['npwp']);
+    }
 }

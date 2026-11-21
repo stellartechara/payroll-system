@@ -40,7 +40,7 @@ class DemoSeeder extends Seeder
             );
         }
 
-        $this->call([RolesSeeder::class, RegulationSeeder::class, TerRatesSeeder::class]);
+        $this->call([RolesSeeder::class, RegulationSeeder::class, TerRatesSeeder::class, TaxLastPeriodSeeder::class]);
 
         if (! DB::table('ter_rates')->exists()) {
             throw new \RuntimeException('Tabel TER kosong. Pastikan database/data/ter_rates.csv ada, lalu jalankan ulang.');
@@ -60,7 +60,7 @@ class DemoSeeder extends Seeder
         $employees = $this->createEmployees($positions);
 
         $this->makeUser($employees[1]->name, 'demo.karyawan1@contoh.test', 'employee', $employees[1]->id);
-        $this->makeUser($employees[3]->name, 'demo.karyawan2@contoh.test', 'employee', $employees[3]->id);
+        $this->makeUser($employees[4]->name, 'demo.karyawan2@contoh.test', 'employee', $employees[4]->id);
 
         $workflow = app(PayrollWorkflowService::class);
         $current = now()->startOfMonth();
@@ -125,7 +125,7 @@ class DemoSeeder extends Seeder
                 'position_id' => $positions[$position]->id,
                 'employee_number' => sprintf('DEMO-%03d', $no),
                 'name' => $name,
-                'join_date' => '2025-01-06',
+                'join_date' => now()->startOfMonth()->subMonths(2)->toDateString(), // awal periode demo, supaya tidak ada bulan yang "hilang"
                 'ptkp_status' => $ptkp,
                 // Angka fiktif yang dihitung saat dijalankan, bukan data orang sungguhan.
                 'nik_ktp' => sprintf('3301%012d', 100_000_000_000 + $no),

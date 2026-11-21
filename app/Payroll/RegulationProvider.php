@@ -83,6 +83,39 @@ final class RegulationProvider
         return new OvertimeRules($tiers);
     }
 
+    public function progressiveTax(CarbonInterface $on): ProgressiveTaxTable
+    {
+        $effective = DB::table('tax_brackets')->where('effective_from', '<=', $on->toDateString())->max('effective_from');
+
+        if ($effective === null) {
+            throw new \RuntimeException("Tarif progresif Pasal 17 belum tersedia untuk tanggal {$on->toDateString()}. Jalankan: php artisan db:seed --class=TaxLastPeriodSeeder");
+        }
+
+        $layers = DB::table('tax_brackets')->where('effective_from', $effective)->orderBy('layer_order')->get()
+            ->map(fn ($r) => ['upper' => $r->upper_limit === null ? null : (int) $r->upper_limit, 'rate_bps' => (int) $r->rate_bps])
+            ->all();
+
+        return new ProgressiveTaxTable($layers);
+    }
+
+    public function lastPeriodCalculator(CarbonInterface $on): LastPeriodTaxCalculator
+    {
+        return new LastPeriodTaxCalculator(
+            $this->progressiveTax($on),
+            new PtkpParams(
+                $this->int('tax.ptkp_self', $on),
+                $this->int('tax.ptkp_married_add', $on),
+                $this->int('tax.ptkp_dependent_add', $on),
+            ),
+            new JobCostParams(
+                $this->int('tax.job_cost_bps', $on),
+                $this->int('tax.job_cost_monthly_cap', $on),
+                $this->int('tax.job_cost_yearly_cap', $on),
+            ),
+            $this->int('tax.no_tax_id_multiplier_bps', $on),
+        );
+    }
+
     private function int(string $key, CarbonInterface $on): int
     {
         $row = DB::table('regulation_parameters')

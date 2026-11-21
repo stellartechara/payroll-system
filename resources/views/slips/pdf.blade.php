@@ -72,12 +72,39 @@
     <h2>Informasi pajak dan iuran</h2>
     <table class="lines">
         <tr><td>Dasar penghitungan PPh 21 (bruto)</td><td class="right">{{ $rp($slip['tax']['gross_tax']) }}</td></tr>
+        @unless ($slip['annual'])
         <tr><td>Kategori TER / tarif</td><td class="right">{{ $slip['tax']['category'] }} / {{ $slip['tax']['rate_percent'] }}%</td></tr>
+        @endunless
         @if ($slip['tax']['no_tax_id_penalty'])
             <tr><td colspan="2" class="muted">Tarif dikenakan ketentuan untuk karyawan yang belum memiliki NPWP.</td></tr>
         @endif
         <tr><td>JKK &amp; JKM (dibayar perusahaan, tidak memotong gaji)</td><td class="right">{{ $rp($slip['company_paid']) }}</td></tr>
     </table>
+
+    @if ($slip['annual'])
+        @php
+            $a = $slip['annual'];
+            $thisTax = $a['tax_this_period'];
+        @endphp
+        <h2>Perhitungan PPh 21 setahun (masa pajak terakhir)</h2>
+        <table class="lines">
+            <tr><td>Penghasilan bruto setahun ({{ $a['months'] }} bulan)</td><td class="right">{{ $rp($a['gross_year']) }}</td></tr>
+            <tr><td>Biaya jabatan</td><td class="right">{{ $rp($a['job_cost']) }}</td></tr>
+            <tr><td>Iuran JHT dan JP karyawan</td><td class="right">{{ $rp($a['pension']) }}</td></tr>
+            @if ($a['zakat'] > 0)
+                <tr><td>Zakat atau sumbangan keagamaan wajib</td><td class="right">{{ $rp($a['zakat']) }}</td></tr>
+            @endif
+            <tr><td>Penghasilan neto setahun</td><td class="right">{{ $rp($a['net_income']) }}</td></tr>
+            <tr><td>PTKP ({{ $e['ptkp'] }})</td><td class="right">{{ $rp($a['ptkp']) }}</td></tr>
+            <tr><td>Penghasilan kena pajak (PKP)</td><td class="right">{{ $rp($a['pkp']) }}</td></tr>
+            <tr><td>PPh 21 setahun (tarif Pasal 17)</td><td class="right">{{ $rp($a['annual_tax']) }}</td></tr>
+            <tr><td>PPh 21 yang sudah dipotong sebelumnya</td><td class="right">{{ $rp($a['withheld_before']) }}</td></tr>
+            <tr class="total">
+                <td>{{ $thisTax < 0 ? 'Kelebihan dipotong, dikembalikan kepada karyawan' : 'PPh 21 masa pajak terakhir' }}</td>
+                <td class="right">{{ $rp(abs($thisTax)) }}</td>
+            </tr>
+        </table>
+    @endif
 
     <p class="note">
         Dokumen ini dihasilkan otomatis oleh sistem dan bersifat rahasia. NPWP dan nomor rekening disamarkan.
