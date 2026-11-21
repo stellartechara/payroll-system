@@ -67,8 +67,9 @@ final class PayslipBuilder
             ],
             'earnings' => $earnings,
             'deductions' => $deductions,
-            'gross_cash' => (int) $row->gross_cash,
-            'total_deductions' => (int) $row->bpjs_employee + (int) $row->pph21 + (int) $row->other_deductions,
+            // Pengembalian kelebihan PPh 21 (pph21 negatif) dihitung sebagai penghasilan, bukan potongan negatif.
+            'gross_cash' => (int) $row->gross_cash + max(0, -(int) $row->pph21),
+            'total_deductions' => (int) $row->bpjs_employee + max(0, (int) $row->pph21) + (int) $row->other_deductions,
             'take_home_pay' => (int) $row->take_home_pay,
             'tax' => [
                 'gross_tax' => (int) $row->gross_tax,
@@ -77,6 +78,7 @@ final class PayslipBuilder
                 'no_tax_id_penalty' => (bool) ($snapshot['no_tax_id_penalty'] ?? false),
             ],
             'company_paid' => (int) $row->bpjs_company,
+            'annual' => $snapshot['last_period'] ?? null,
         ];
     }
 }

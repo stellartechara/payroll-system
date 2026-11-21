@@ -11,5 +11,6 @@ class DatabaseSeeder extends Seeder
         $this->call(RolesSeeder::class);
         $this->call(RegulationSeeder::class);
         $this->call(TerRatesSeeder::class);
+        $this->call(TaxLastPeriodSeeder::class);
     }
 }

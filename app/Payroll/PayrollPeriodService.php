@@ -42,6 +42,7 @@ final class PayrollPeriodService
             $bpjsParams = $this->regulation->bpjsParams($first);
             $overtime = new OvertimeCalculator($this->regulation->overtimeRules($first));
             $pattern = WorkPattern::from((string) config('payroll.work_pattern', '5'));
+            $lastCalculator = null; // hanya dibuat bila ada karyawan di masa pajak terakhir
 
             // Hitung ulang dari nol: hapus hasil lama periode ini.
             $oldIds = DB::table('payroll_items')->where('period_id', $periodId)->pluck('id');
@@ -53,12 +54,13 @@ final class PayrollPeriodService
                 ->orderBy('work_date')->get()->groupBy('employee_id');
 
             $employees = EmployeeScope::query($first, $last)->with('position')->orderBy('id')->get();
+            $priorItems = $this->priorItems((int) $period->year, (int) $period->month, $employees->pluck('id')->all());
 
             $warnings = [];
 
             foreach ($employees as $employee) {
                 if ($employee->join_date->gt($first)
-                    || ($employee->end_date !== null && $employee->end_date->lt($last))) {
+                    || ($employee->end_date !== null && $employee->end_date->lt($last->copy()->startOfDay()))) {
                     $warnings[] = "{$employee->name}: masuk/keluar di tengah bulan, pro-rata belum didukung (dihitung penuh).";
                 }
 
@@ -88,12 +90,36 @@ final class PayrollPeriodService
                     hasTaxId: $employee->hasTaxId(),
                 ));
 
-                if ($r->takeHomePay < 0) {
+                $pph21 = $r->pph21;
+                $takeHomePay = $r->takeHomePay;
+                $method = 'ter';
+                $annual = null;
+
+                // Masa pajak terakhir: Desember, atau bulan karyawan berhenti bekerja.
+                $isLastPeriod = (int) $period->month === 12
+                    || ($employee->end_date !== null && $employee->end_date->between($first, $last));
+
+                if ($isLastPeriod) {
+                    $lastCalculator ??= $this->regulation->lastPeriodCalculator($first);
+
+                    [$result, $lastWarnings] = $this->lastPeriodTax(
+                        $employee, $r, $priorItems->get($employee->id, collect()), $lastCalculator, $period
+                    );
+                    array_push($warnings, ...$lastWarnings);
+
+                    $pph21 = $result->taxThisPeriod;
+                    $takeHomePay = $r->grossCash - $r->bpjsEmployeeTotal - $pph21 - $otherDeductions;
+                    $method = 'annual';
+                    $annual = $result->toArray();
+                }
+
+                if ($takeHomePay < 0) {
                     $warnings[] = "{$employee->name}: take home pay negatif, periksa potongan.";
                 }
 
                 $snapshot = [
                     'effective_date' => $first->toDateString(),
+                    'pph21_method' => $method,
                     'ter_category' => $r->terCategory->value,
                     'ter_rate_bps' => $r->terRateBps,
                     'no_tax_id_penalty' => $r->noTaxIdPenaltyApplied,
@@ -101,6 +127,9 @@ final class PayrollPeriodService
                     'overtime_minutes' => ['weekday' => $weekdayMinutes, 'holiday' => $holidayMinutes],
                     'bpjs' => get_object_vars($bpjsParams),
                 ];
+                if ($annual !== null) {
+                    $snapshot['last_period'] = $annual;
+                }
 
                 $itemId = DB::table('payroll_items')->insertGetId([
                     'period_id' => $periodId,
@@ -109,13 +138,20 @@ final class PayrollPeriodService
                     'gross_tax' => $r->grossTax,
                     'bpjs_employee' => $r->bpjsEmployeeTotal,
                     'bpjs_company' => $r->jkk + $r->jkm, // porsi perusahaan lain belum dihitung
-                    'pph21' => $r->pph21,
+                    'pension_employee' => $r->jht + $r->jp,
+                    'pph21' => $pph21,
                     'other_deductions' => $otherDeductions,
-                    'take_home_pay' => $r->takeHomePay,
+                    'take_home_pay' => $takeHomePay,
                     'params_snapshot' => json_encode($snapshot),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
+
+                $pphLabel = match (true) {
+                    $method === 'annual' && $pph21 < 0 => 'Pengembalian kelebihan PPh 21',
+                    $method === 'annual' => 'PPh 21 (masa pajak terakhir)',
+                    default => 'PPh 21',
+                };
 
                 $lines = [
                     ['Gaji pokok', $baseSalary],
@@ -125,7 +161,7 @@ final class PayrollPeriodService
                     ['JHT karyawan', -$r->jht],
                     ['JP karyawan', -$r->jp],
                     ['BPJS Kesehatan karyawan', -$r->health],
-                    ['PPh 21', -$r->pph21],
+                    [$pphLabel, -$pph21],
                     ['Denda', -$penalty],
                     ['Kasbon', -$cashAdvance],
                 ];
@@ -154,6 +190,96 @@ final class PayrollPeriodService
 
             return $warnings;
         });
+    }
+
+    /**
+     * Hasil payroll bulan-bulan sebelumnya pada tahun yang sama, dikelompokkan per karyawan.
+     *
+     * @param array<int, int> $employeeIds
+     * @return Collection<int, Collection<int, object>>
+     */
+    private function priorItems(int $year, int $month, array $employeeIds): Collection
+    {
+        if ($month <= 1 || $employeeIds === []) {
+            return collect();
+        }
+
+        return DB::table('payroll_items as i')
+            ->join('payroll_periods as p', 'p.id', '=', 'i.period_id')
+            ->where('p.year', $year)
+            ->where('p.month', '<', $month)
+            ->whereIn('i.employee_id', $employeeIds)
+            ->orderBy('p.month')
+            ->get(['i.employee_id', 'i.gross_tax', 'i.pph21', 'i.pension_employee', 'p.month', 'p.status'])
+            ->groupBy('employee_id');
+    }
+
+    /**
+     * @param Collection<int, object> $priors
+     * @return array{0: LastPeriodResult, 1: array<int, string>}
+     */
+    private function lastPeriodTax(
+        Employee $employee,
+        PayrollResult $r,
+        Collection $priors,
+        LastPeriodTaxCalculator $calculator,
+        object $period,
+    ): array {
+        $year = (int) $period->year;
+        $month = (int) $period->month;
+
+        // Data bulan sebelumnya harus final, supaya hasil Desember tidak berubah di kemudian hari.
+        foreach ($priors as $prior) {
+            if (! in_array($prior->status, ['approved', 'paid'], true)) {
+                throw new \DomainException(
+                    "{$employee->name}: periode {$this->monthLabel($year, (int) $prior->month)} belum disetujui, "
+                    . 'sehingga PPh 21 masa pajak terakhir tidak dapat dihitung.'
+                );
+            }
+        }
+
+        $warnings = [];
+        $startMonth = $employee->join_date->year === $year ? $employee->join_date->month : 1;
+        $have = $priors->pluck('month')->map(fn ($m) => (int) $m)->all();
+        $missing = $startMonth <= $month - 1
+            ? array_values(array_diff(range($startMonth, $month - 1), $have))
+            : [];
+
+        if ($missing !== []) {
+            $warnings[] = sprintf(
+                '%s: data PPh 21 untuk %d bulan sebelumnya tidak ditemukan di sistem (%s sampai %s). '
+                . 'Hasil PPh 21 masa pajak terakhir dapat tidak akurat, periksa sebelum diverifikasi.',
+                $employee->name,
+                count($missing),
+                $this->monthLabel($year, $missing[0]),
+                $this->monthLabel($year, end($missing)),
+            );
+        }
+
+        $result = $calculator->calculate(new LastPeriodInput(
+            ptkpStatus: $employee->ptkp_status,
+            grossYear: (int) $priors->sum('gross_tax') + $r->grossTax,
+            pensionYear: (int) $priors->sum('pension_employee') + $r->jht + $r->jp,
+            zakatYear: 0,
+            months: $priors->count() + 1,
+            withheldBefore: (int) $priors->sum('pph21'),
+            hasTaxId: $employee->hasTaxId(),
+        ));
+
+        if ($result->taxThisPeriod < 0) {
+            $warnings[] = sprintf(
+                '%s: PPh 21 masa pajak terakhir lebih potong Rp%s, dikembalikan kepada karyawan (ditambahkan ke take home pay).',
+                $employee->name,
+                number_format(-$result->taxThisPeriod, 0, ',', '.')
+            );
+        }
+
+        return [$result, $warnings];
+    }
+
+    private function monthLabel(int $year, int $month): string
+    {
+        return Carbon::create($year, $month, 1)->locale('id')->translatedFormat('F Y');
     }
 
     /**

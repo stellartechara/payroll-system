@@ -42,6 +42,7 @@ final class PayrollInputsFingerprint
         $regulation = [
             DB::table('regulation_parameters')->orderBy('id')->get(['key', 'value', 'effective_from'])->all(),
             DB::table('ter_rates')->orderBy('id')->get(['category', 'min_gross', 'max_gross', 'rate_bps', 'effective_from'])->all(),
+            DB::table('tax_brackets')->orderBy('id')->get(['layer_order', 'upper_limit', 'rate_bps', 'effective_from'])->all(),
             DB::table('overtime_multipliers')->orderBy('id')
                 ->get(['day_type', 'work_pattern', 'tier_order', 'tier_minutes', 'multiplier_x100', 'effective_from'])->all(),
         ];
