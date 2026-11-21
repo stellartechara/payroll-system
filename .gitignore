@@ -37,3 +37,10 @@ Thumbs.db
 # Varian .env lokal (berisi kata sandi dan APP_KEY)
 .env.*
 !.env.example
+
+# Catatan kata sandi dan rahasia lokal (jangan pernah di-commit)
+/pass*.txt
+/secret*
+*.pem
+*.kdbx
+/cadangan-db/
