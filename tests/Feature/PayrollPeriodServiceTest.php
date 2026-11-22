@@ -214,6 +214,6 @@ class PayrollPeriodServiceTest extends TestCase
         $warnings = app(PayrollPeriodService::class)->run($this->period());
 
         $this->assertCount(1, $warnings);
-        $this->assertStringContainsString('pro-rata', $warnings[0]);
+        $this->assertStringContainsString('proporsional', $warnings[0]);
     }
 }

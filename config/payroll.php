@@ -7,4 +7,9 @@ return [
     // true: orang yang memverifikasi tidak boleh menjadi approver periode yang sama.
     // Perusahaan kecil boleh mematikannya (SRS FR-14).
     'require_distinct_approver' => true,
+
+    // Cara menghitung gaji karyawan yang masuk atau berhenti di tengah bulan:
+    // 'calendar'     : hari bekerja / hari kalender bulan itu.
+    // 'working_days' : hari kerja / pembagi PP 36/2021 Pasal 17 (21 untuk pola 5 hari, 25 untuk pola 6 hari).
+    'prorate_method' => env('PAYROLL_PRORATE_METHOD', 'calendar'),
 ];
