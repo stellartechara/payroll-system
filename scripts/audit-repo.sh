@@ -67,5 +67,12 @@ fi
 section "9. Identitas penulis commit (apakah ini yang ingin dipublikasikan?)"
 git log --all --format='%an <%ae>' | sort | uniq -c | show
 
+section "10. Nama berkas yang mencurigakan (kata sandi, rahasia, kunci), sekarang dan di riwayat"
+pat='(^|/)(pass|passwd|password|passwords|secret|secrets|credential|credentials|cred|token|tokens)[^/]*\.(txt|md|csv|json|ini|ya?ml|env|sql|bak|kdbx)$|\.(pem|key|p12|pfx|kdbx)$'
+found=$(git ls-files | grep -iE "$pat")
+if [ -n "$found" ]; then flag "Berkas ini dilacak git:"; echo "$found" | show; else ok "tidak ada di berkas saat ini"; fi
+found=$(git log --all --name-only --format= 2>/dev/null | sort -u | grep -iE "$pat")
+if [ -n "$found" ]; then flag "Berkas ini pernah ada di RIWAYAT:"; echo "$found" | show; else ok "tidak ada di riwayat"; fi
+
 printf '\n== Ringkasan: %s temuan perlu ditinjau\n' "$problems"
 [ "$problems" -eq 0 ]
