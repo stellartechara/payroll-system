@@ -4,13 +4,13 @@ Aplikasi web penggajian bulanan untuk perusahaan menengah di Indonesia: perhitun
 
 Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji, tetapi menunjukkan bagaimana sistem yang memegang data sensitif dan uang dirancang supaya benar, dapat ditelusuri, dan sulit disalahgunakan.
 
-> **Status:** Fase 1 (MVP) selesai dan teruji (196 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
+> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (243 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
 
 ## Yang perlu diketahui lebih dulu
 
 - **Bukan nasihat pajak atau hukum.** Tabel TER PPh 21 ditranskripsi dari Lampiran A, B, dan C PP No. 58 Tahun 2023. Seluruh **tarif dan batas upah BPJS** serta **pengali lembur** pada data awal adalah nilai ilustrasi dan **belum divalidasi oleh praktisi pajak atau HR**. Semuanya disimpan sebagai parameter berversi, bukan ditanam di kode, supaya mudah dikoreksi.
 - **Satu perusahaan per instalasi** (single-tenant). Multi-tenant/SaaS bukan bagian dari versi ini.
-- **Perhitungan PPh 21 Desember** (pajak setahun dengan tarif progresif), THR, pro-rata, dan bukti potong belum ada (Fase 2).
+- **PPh 21 masa pajak terakhir** (Desember atau bulan karyawan berhenti, tarif progresif Pasal 17) dan **pro-rata** bagi karyawan yang masuk atau berhenti di tengah bulan sudah ada untuk kasus standar. THR, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA) belum ada (Fase 2).
 - Penguncian di level database memakai **trigger MariaDB/MySQL**, jadi tidak portabel ke PostgreSQL tanpa penulisan ulang.
 
 ## Tangkapan layar
@@ -46,6 +46,8 @@ Seluruh data pada gambar berikut fiktif (seeder demo).
 - Lembur: 1/173 upah bulanan, pengali berjenjang dan batas 4 jam per hari (hari kerja) berlaku **per hari**, pembulatan rupiah sekali per bulan, peringatan bila melewati 18 jam per minggu.
 - BPJS porsi karyawan: JHT, JP (berplafon), Kesehatan (berplafon). JKK dan JKM porsi perusahaan masuk ke bruto pajak.
 - PPh 21 TER bulanan: kategori A/B/C dipetakan dari status PTKP, tarif dibaca dari tabel resmi, dengan **penalti tanpa NPWP** (pengali dapat dikonfigurasi).
+- PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, dan data yang hilang diberi peringatan. Tiga contoh resmi PMK 168/2023 menjadi test acuan.
+- Pro-rata gaji pokok dan tunjangan tetap bagi karyawan yang masuk atau berhenti di tengah bulan, dengan dua metode yang dipilih lewat konfigurasi: `calendar` (hari bekerja dibagi hari kalender) atau `working_days` (hari kerja dibagi pembagi PP 36/2021 Pasal 17, yaitu 21 atau 25). Lembur tetap memakai upah penuh sebulan, dan setiap perhitungan proporsional diberi peringatan serta tampil di slip.
 - Semua uang berupa **bilangan bulat** (rupiah), persen dalam basis poin. Tidak ada float.
 
 **Alur persetujuan**
@@ -106,6 +108,8 @@ Karyawan K/0, gaji pokok Rp20.000.000, tunjangan tetap Rp10.000.000, JKK 0,5% da
 
 Kasus ini (diambil dari contoh DDTCNews) menjadi test acuan `TCPAY-11`, dijalankan lewat mesin hitung murni, lewat database, dan lewat layar.
 
+Untuk masa pajak terakhir, contoh resmi PMK 168/2023 (K/0, bruto setahun Rp450.960.000, iuran pensiun Rp1.200.000, zakat Rp2.400.000, PPh Januari sampai November Rp50.120.000) menghasilkan PKP Rp382.860.000, pajak setahun Rp64.715.000, dan **PPh Desember Rp14.595.000**. Dua contoh resmi lain, yang sama-sama berakhir dengan kelebihan potong (masuk atau berhenti di tengah tahun), juga menjadi test.
+
 ## Keputusan keamanan dan alasannya
 
 | Keputusan | Alasan |
@@ -141,7 +145,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Edit `.env`: atur `DB_CONNECTION=mariadb` (atau `mysql`), `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan sebaiknya `APP_TIMEZONE=Asia/Jakarta`. Lalu:
+Edit `.env`: atur `DB_CONNECTION=mariadb` (atau `mysql`), `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan sebaiknya `APP_TIMEZONE=Asia/Jakarta`. Opsional: `PAYROLL_WORK_PATTERN` (`5` atau `6` hari kerja per minggu) dan `PAYROLL_PRORATE_METHOD` (`calendar` atau `working_days`). Lalu:
 
 ```bash
 php artisan migrate
@@ -151,7 +155,7 @@ php artisan payroll:create-user admin@contoh.test super_admin --name="Admin"
 php artisan serve              # http://127.0.0.1:8000
 ```
 
-Perintah `payroll:create-user` meminta kata sandi secara interaktif (minimal 12 karakter). Akun lain dibuat dari layar **Manajemen Pengguna**.
+Perintah `payroll:create-user` meminta kata sandi secara interaktif (minimal 12 karakter). Akun lain dibuat dari layar **Manajemen Pengguna**. Kata sandi sebuah akun dapat diganti lewat `php artisan payroll:reset-password <email>`, yang juga mengakhiri semua sesi akun itu.
 
 > Jika `migrate` gagal dengan pesan tentang *binary logging* saat membuat trigger, jalankan `sudo mysql -e "SET GLOBAL log_bin_trust_function_creators = 1;"` lalu ulangi.
 
@@ -165,9 +169,13 @@ Data demo seluruhnya **fiktif** dan dibuat saat dijalankan. Kata sandi akun demo
 sudo mysql -e "CREATE DATABASE payroll_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 GRANT ALL PRIVILEGES ON payroll_demo.* TO 'payroll'@'localhost'; FLUSH PRIVILEGES;"
 
-DB_DATABASE=payroll_demo php artisan migrate:fresh
-DB_DATABASE=payroll_demo php artisan db:seed --class=DemoSeeder
-DB_DATABASE=payroll_demo php artisan serve
+# Berkas lingkungan khusus demo (diabaikan git lewat pola .env.*)
+cp .env .env.demo
+sed -i 's/^DB_DATABASE=.*/DB_DATABASE=payroll_demo/' .env.demo
+
+APP_ENV=demo php artisan migrate:fresh
+APP_ENV=demo php artisan db:seed --class=DemoSeeder
+APP_ENV=demo php artisan serve
 ```
 
 Isinya: 4 jabatan, 8 karyawan (dua tanpa NPWP untuk memperlihatkan penalti tarif), 3 periode (dua sudah **Dibayar** lewat alur workflow yang sama dengan aplikasi, satu **Draft** yang sudah dihitung), dan 6 akun. Coba:
@@ -186,12 +194,12 @@ php artisan test
 
 > **Peringatan:** test memakai `RefreshDatabase`, yang **menghapus seluruh isi database yang dipakai**. Pastikan `phpunit.xml` menunjuk ke `payroll_test`, bukan database kerja.
 
-196 test, mencakup antara lain:
+243 test, mencakup antara lain:
 
 - **Mesin hitung**: kasus acuan TCPAY-11, plafon BPJS, pemetaan kategori TER, penalti NPWP, lembur per hari dan batas harian, serta contoh resmi dari Penjelasan PP 58/2023.
 - **Integritas tabel TER**: rentang menyambung, tarif tidak pernah turun, titik awal dan akhir.
 - **Keamanan**: pembatasan peran (403), pemisahan tugas, penguncian periode termasuk lewat SQL langsung, audit log tidak dapat diubah, data sensitif tidak bocor ke audit log atau tampilan, pencegahan IDOR pada slip, pembatasan percobaan login, dan pencegahan injeksi HTML.
-- **Alur**: workflow lengkap lewat layar, pemeriksaan data basi, parameter berversi, dan seeder demo.
+- **Alur**: workflow lengkap lewat layar, pemeriksaan data basi, parameter berversi, seeder demo, PPh 21 masa pajak terakhir (termasuk kelebihan potong dan data bulan yang hilang), dan pro-rata (kedua metode, lembur dengan upah penuh).
 
 Satu keterbatasan test integritas TER: rentang yang menyambung dan tarif yang naik tidak dapat menangkap angka batas yang keliru namun masih "masuk akal". Cocokkan sampel baris `database/data/ter_rates.csv` dengan lampiran resmi setiap kali berkas itu berubah.
 
@@ -259,6 +267,7 @@ erDiagram
         bigint employee_id FK
         bigint gross_cash
         bigint gross_tax
+        bigint pension_employee
         bigint pph21
         bigint take_home_pay
         json params_snapshot
@@ -281,6 +290,12 @@ erDiagram
         int rate_bps
         date effective_from
     }
+    tax_brackets {
+        int layer_order
+        bigint upper_limit
+        int rate_bps
+        date effective_from
+    }
 ```
 
 Tabel pendukung: `roles` dan tabel izin (paket Spatie Permission), `overtime_multipliers` (pengali lembur berversi), `salary_components` dan `employee_components` (disiapkan untuk komponen gaji tambahan, belum dipakai oleh mesin hitung).
@@ -289,7 +304,8 @@ Tabel pendukung: `roles` dan tabel izin (paket Spatie Permission), `overtime_mul
 
 Belum ada, dan sengaja ditulis terus terang:
 
-- PPh 21 Desember atau masa pajak terakhir (tarif progresif Pasal 17), THR, bonus tahunan, pro-rata karyawan masuk atau keluar di tengah bulan (saat ini dihitung penuh dengan peringatan), dan bukti potong.
+- THR, bonus tahunan, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan belum punya cara memasukkan saldo awal untuk bulan sebelum sistem dipakai (hanya peringatan).
+- Pro-rata belum memakai kalender libur nasional (metode hari kerja menganggap setiap Senin sampai Jumat atau Sabtu sebagai hari kerja), belum ada potongan karena mangkir atau cuti tanpa upah, dan basis iuran BPJS dari upah proporsional adalah asumsi yang perlu diverifikasi.
 - Porsi BPJS perusahaan selain JKK dan JKM belum dihitung. Basis JKK/JKM memakai gaji pokok, dan perlakuan premi Kesehatan perusahaan terhadap bruto pajak belum ditetapkan.
 - Berkas pembayaran massal bank, unggah absensi dari Excel, notifikasi email, "lupa kata sandi" mandiri, 2FA, serta layar koreksi untuk periode yang sudah terkunci (tabel `payroll_adjustments` sudah ada, layarnya belum).
 - Pengali lembur belum dapat diubah lewat layar (hanya lewat seeder), meskipun sudah dijaga trigger.
@@ -300,7 +316,7 @@ Belum ada, dan sengaja ditulis terus terang:
 
 ## Dokumentasi
 
-- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf)
+- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf) (versi 2.3, 10 November 2026; belum memuat PPh 21 masa pajak terakhir dan pro-rata)
 - Aturan data regulasi dan cara memperbarui tabel TER: `database/data/README.md`.
 
 ## Lisensi
