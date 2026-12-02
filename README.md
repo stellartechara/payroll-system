@@ -4,7 +4,7 @@ Aplikasi web penggajian bulanan untuk perusahaan menengah di Indonesia: perhitun
 
 Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji, tetapi menunjukkan bagaimana sistem yang memegang data sensitif dan uang dirancang supaya benar, dapat ditelusuri, dan sulit disalahgunakan.
 
-> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (243 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
+> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (269 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
 
 ## Yang perlu diketahui lebih dulu
 
@@ -194,7 +194,7 @@ php artisan test
 
 > **Peringatan:** test memakai `RefreshDatabase`, yang **menghapus seluruh isi database yang dipakai**. Pastikan `phpunit.xml` menunjuk ke `payroll_test`, bukan database kerja.
 
-243 test, mencakup antara lain:
+269 test, mencakup antara lain:
 
 - **Mesin hitung**: kasus acuan TCPAY-11, plafon BPJS, pemetaan kategori TER, penalti NPWP, lembur per hari dan batas harian, serta contoh resmi dari Penjelasan PP 58/2023.
 - **Integritas tabel TER**: rentang menyambung, tarif tidak pernah turun, titik awal dan akhir.
@@ -304,7 +304,7 @@ Tabel pendukung: `roles` dan tabel izin (paket Spatie Permission), `overtime_mul
 
 Belum ada, dan sengaja ditulis terus terang:
 
-- THR, bonus tahunan, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan belum punya cara memasukkan saldo awal untuk bulan sebelum sistem dipakai (hanya peringatan).
+- THR, bonus tahunan, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan saldo awal untuk bulan sebelum sistem dipakai dimasukkan lewat menu Saldo Awal Pajak (total akumulasi per karyawan, boleh lewat CSV). Saldo dari bukti potong 1721-A1 pemberi kerja sebelumnya belum didukung.
 - Pro-rata belum memakai kalender libur nasional (metode hari kerja menganggap setiap Senin sampai Jumat atau Sabtu sebagai hari kerja), belum ada potongan karena mangkir atau cuti tanpa upah, dan basis iuran BPJS dari upah proporsional adalah asumsi yang perlu diverifikasi.
 - Porsi BPJS perusahaan selain JKK dan JKM belum dihitung. Basis JKK/JKM memakai gaji pokok, dan perlakuan premi Kesehatan perusahaan terhadap bruto pajak belum ditetapkan.
 - Berkas pembayaran massal bank, unggah absensi dari Excel, notifikasi email, "lupa kata sandi" mandiri, 2FA, serta layar koreksi untuk periode yang sudah terkunci (tabel `payroll_adjustments` sudah ada, layarnya belum).
