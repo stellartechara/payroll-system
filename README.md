@@ -4,7 +4,7 @@ Aplikasi web penggajian bulanan untuk perusahaan menengah di Indonesia: perhitun
 
 Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji, tetapi menunjukkan bagaimana sistem yang memegang data sensitif dan uang dirancang supaya benar, dapat ditelusuri, dan sulit disalahgunakan.
 
-> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (243 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
+> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (269 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
 
 ## Yang perlu diketahui lebih dulu
 
@@ -46,7 +46,7 @@ Seluruh data pada gambar berikut fiktif (seeder demo).
 - Lembur: 1/173 upah bulanan, pengali berjenjang dan batas 4 jam per hari (hari kerja) berlaku **per hari**, pembulatan rupiah sekali per bulan, peringatan bila melewati 18 jam per minggu.
 - BPJS porsi karyawan: JHT, JP (berplafon), Kesehatan (berplafon). JKK dan JKM porsi perusahaan masuk ke bruto pajak.
 - PPh 21 TER bulanan: kategori A/B/C dipetakan dari status PTKP, tarif dibaca dari tabel resmi, dengan **penalti tanpa NPWP** (pengali dapat dikonfigurasi).
-- PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, data yang hilang diberi peringatan, dan perusahaan yang baru memakai aplikasi di tengah tahun memasukkan saldo awal (total akumulasi per karyawan, boleh lewat CSV). Tiga contoh resmi PMK 168/2023 menjadi test acuan.
+- PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, dan data yang hilang diberi peringatan. Tiga contoh resmi PMK 168/2023 menjadi test acuan.
 - Pro-rata gaji pokok dan tunjangan tetap bagi karyawan yang masuk atau berhenti di tengah bulan, dengan dua metode yang dipilih lewat konfigurasi: `calendar` (hari bekerja dibagi hari kalender) atau `working_days` (hari kerja dibagi pembagi PP 36/2021 Pasal 17, yaitu 21 atau 25). Lembur tetap memakai upah penuh sebulan, dan setiap perhitungan proporsional diberi peringatan serta tampil di slip.
 - Semua uang berupa **bilangan bulat** (rupiah), persen dalam basis poin. Tidak ada float.
 
@@ -194,7 +194,7 @@ php artisan test
 
 > **Peringatan:** test memakai `RefreshDatabase`, yang **menghapus seluruh isi database yang dipakai**. Pastikan `phpunit.xml` menunjuk ke `payroll_test`, bukan database kerja.
 
-243 test, mencakup antara lain:
+269 test, mencakup antara lain:
 
 - **Mesin hitung**: kasus acuan TCPAY-11, plafon BPJS, pemetaan kategori TER, penalti NPWP, lembur per hari dan batas harian, serta contoh resmi dari Penjelasan PP 58/2023.
 - **Integritas tabel TER**: rentang menyambung, tarif tidak pernah turun, titik awal dan akhir.
