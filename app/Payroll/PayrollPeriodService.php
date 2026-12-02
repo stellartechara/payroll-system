@@ -108,7 +108,7 @@ final class PayrollPeriodService
                 if ($isLastPeriod) {
                     $lastCalculator ??= $this->regulation->lastPeriodCalculator($first);
 
-                    [$result, $lastWarnings] = $this->lastPeriodTax(
+                    [$result, $lastWarnings, $openingSnapshot] = $this->lastPeriodTax(
                         $employee, $r, $priorItems->get($employee->id, collect()), $lastCalculator, $period
                     );
                     array_push($warnings, ...$lastWarnings);
@@ -116,7 +116,7 @@ final class PayrollPeriodService
                     $pph21 = $result->taxThisPeriod;
                     $takeHomePay = $r->grossCash - $r->bpjsEmployeeTotal - $pph21 - $otherDeductions;
                     $method = 'annual';
-                    $annual = $result->toArray();
+                    $annual = $result->toArray() + ($openingSnapshot !== null ? ['opening_balance' => $openingSnapshot] : []);
                 }
 
                 if ($takeHomePay < 0) {
@@ -249,8 +249,30 @@ final class PayrollPeriodService
             }
         }
 
+        $opening = DB::table('tax_opening_balances')->where('employee_id', $employee->id)->where('year', $year)->first();
+
+        if ($opening !== null) {
+            if ((int) $opening->through_month >= $month) {
+                throw new \DomainException(
+                    "{$employee->name}: saldo awal pajak mencakup sampai bulan {$this->monthLabel($year, (int) $opening->through_month)}, "
+                    . "tidak konsisten dengan masa pajak terakhir {$this->monthLabel($year, $month)}. Periksa menu Saldo Awal Pajak."
+                );
+            }
+
+            if ($priors->contains(fn ($prior) => (int) $prior->month <= (int) $opening->through_month)) {
+                throw new \DomainException(
+                    "{$employee->name}: sudah punya payroll di aplikasi untuk bulan yang juga dicakup saldo awal pajak "
+                    . "(sampai {$this->monthLabel($year, (int) $opening->through_month)}), sehingga akan terhitung ganda. "
+                    . 'Hapus saldo awalnya atau sesuaikan bulan cakupannya di menu Saldo Awal Pajak.'
+                );
+            }
+        }
+
         $warnings = [];
         $startMonth = $employee->join_date->year === $year ? $employee->join_date->month : 1;
+        if ($opening !== null) {
+            $startMonth = max($startMonth, (int) $opening->through_month + 1);
+        }
         $have = $priors->pluck('month')->map(fn ($m) => (int) $m)->all();
         $missing = $startMonth <= $month - 1
             ? array_values(array_diff(range($startMonth, $month - 1), $have))
@@ -269,11 +291,11 @@ final class PayrollPeriodService
 
         $result = $calculator->calculate(new LastPeriodInput(
             ptkpStatus: $employee->ptkp_status,
-            grossYear: (int) $priors->sum('gross_tax') + $r->grossTax,
-            pensionYear: (int) $priors->sum('pension_employee') + $r->jht + $r->jp,
+            grossYear: (int) $priors->sum('gross_tax') + $r->grossTax + (int) ($opening->gross_tax_total ?? 0),
+            pensionYear: (int) $priors->sum('pension_employee') + $r->jht + $r->jp + (int) ($opening->pension_total ?? 0),
             zakatYear: 0,
-            months: $priors->count() + 1,
-            withheldBefore: (int) $priors->sum('pph21'),
+            months: $priors->count() + 1 + (int) ($opening->months ?? 0),
+            withheldBefore: (int) $priors->sum('pph21') + (int) ($opening->pph21_withheld_total ?? 0),
             hasTaxId: $employee->hasTaxId(),
         ));
 
@@ -285,7 +307,15 @@ final class PayrollPeriodService
             );
         }
 
-        return [$result, $warnings];
+        $openingSnapshot = $opening === null ? null : [
+            'through_month' => (int) $opening->through_month,
+            'months' => (int) $opening->months,
+            'gross_tax' => (int) $opening->gross_tax_total,
+            'pension' => (int) $opening->pension_total,
+            'withheld' => (int) $opening->pph21_withheld_total,
+        ];
+
+        return [$result, $warnings, $openingSnapshot];
     }
 
     private function monthLabel(int $year, int $month): string

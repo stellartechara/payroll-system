@@ -46,7 +46,7 @@ Seluruh data pada gambar berikut fiktif (seeder demo).
 - Lembur: 1/173 upah bulanan, pengali berjenjang dan batas 4 jam per hari (hari kerja) berlaku **per hari**, pembulatan rupiah sekali per bulan, peringatan bila melewati 18 jam per minggu.
 - BPJS porsi karyawan: JHT, JP (berplafon), Kesehatan (berplafon). JKK dan JKM porsi perusahaan masuk ke bruto pajak.
 - PPh 21 TER bulanan: kategori A/B/C dipetakan dari status PTKP, tarif dibaca dari tabel resmi, dengan **penalti tanpa NPWP** (pengali dapat dikonfigurasi).
-- PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, dan data yang hilang diberi peringatan. Tiga contoh resmi PMK 168/2023 menjadi test acuan.
+- PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, data yang hilang diberi peringatan, dan perusahaan yang baru memakai aplikasi di tengah tahun memasukkan saldo awal (total akumulasi per karyawan, boleh lewat CSV). Tiga contoh resmi PMK 168/2023 menjadi test acuan.
 - Pro-rata gaji pokok dan tunjangan tetap bagi karyawan yang masuk atau berhenti di tengah bulan, dengan dua metode yang dipilih lewat konfigurasi: `calendar` (hari bekerja dibagi hari kalender) atau `working_days` (hari kerja dibagi pembagi PP 36/2021 Pasal 17, yaitu 21 atau 25). Lembur tetap memakai upah penuh sebulan, dan setiap perhitungan proporsional diberi peringatan serta tampil di slip.
 - Semua uang berupa **bilangan bulat** (rupiah), persen dalam basis poin. Tidak ada float.
 
@@ -304,7 +304,7 @@ Tabel pendukung: `roles` dan tabel izin (paket Spatie Permission), `overtime_mul
 
 Belum ada, dan sengaja ditulis terus terang:
 
-- THR, bonus tahunan, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan belum punya cara memasukkan saldo awal untuk bulan sebelum sistem dipakai (hanya peringatan).
+- THR, bonus tahunan, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan saldo awal untuk bulan sebelum sistem dipakai dimasukkan lewat menu Saldo Awal Pajak (total akumulasi per karyawan, boleh lewat CSV). Saldo dari bukti potong 1721-A1 pemberi kerja sebelumnya belum didukung.
 - Pro-rata belum memakai kalender libur nasional (metode hari kerja menganggap setiap Senin sampai Jumat atau Sabtu sebagai hari kerja), belum ada potongan karena mangkir atau cuti tanpa upah, dan basis iuran BPJS dari upah proporsional adalah asumsi yang perlu diverifikasi.
 - Porsi BPJS perusahaan selain JKK dan JKM belum dihitung. Basis JKK/JKM memakai gaji pokok, dan perlakuan premi Kesehatan perusahaan terhadap bruto pajak belum ditetapkan.
 - Berkas pembayaran massal bank, unggah absensi dari Excel, notifikasi email, "lupa kata sandi" mandiri, 2FA, serta layar koreksi untuk periode yang sudah terkunci (tabel `payroll_adjustments` sudah ada, layarnya belum).

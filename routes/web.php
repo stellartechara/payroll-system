@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PayrollInputController;
@@ -104,6 +105,14 @@ Route::middleware(['auth', EnsureActiveUser::class, ForcePasswordChange::class])
     Route::middleware($rolesFor('slip-gaji'))->prefix('slip-gaji')->name('slips.')->group(function () {
         Route::get('/', [SlipController::class, 'index'])->name('index');
         Route::get('/{period}/unduh', [SlipController::class, 'download'])->whereNumber('period')->name('download');
+    });
+
+    // Saldo awal pajak: total akumulasi bulan-bulan sebelum aplikasi dipakai, hanya HR Admin.
+    Route::middleware($rolesFor('saldo-awal'))->prefix('saldo-awal-pajak')->name('opening.')->group(function () {
+        Route::get('/', [OpeningBalanceController::class, 'index'])->name('index');
+        Route::post('/', [OpeningBalanceController::class, 'save'])->name('save');
+        Route::get('/templat', [OpeningBalanceController::class, 'template'])->name('template');
+        Route::post('/impor', [OpeningBalanceController::class, 'import'])->name('import');
     });
 
     // Modul yang belum dibangun memakai halaman placeholder.
