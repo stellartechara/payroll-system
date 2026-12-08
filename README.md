@@ -316,7 +316,7 @@ Belum ada, dan sengaja ditulis terus terang:
 
 ## Dokumentasi
 
-- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf) (versi 2.3, 10 November 2026; belum memuat PPh 21 masa pajak terakhir dan pro-rata)
+- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf) (versi 2.4, 3 Desember 2026)
 - Aturan data regulasi dan cara memperbarui tabel TER: `database/data/README.md`.
 
 ## Lisensi
