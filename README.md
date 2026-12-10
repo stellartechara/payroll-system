@@ -10,7 +10,7 @@ Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji
 
 - **Bukan nasihat pajak atau hukum.** Tabel TER PPh 21 ditranskripsi dari Lampiran A, B, dan C PP No. 58 Tahun 2023. Seluruh **tarif dan batas upah BPJS** serta **pengali lembur** pada data awal adalah nilai ilustrasi dan **belum divalidasi oleh praktisi pajak atau HR**. Semuanya disimpan sebagai parameter berversi, bukan ditanam di kode, supaya mudah dikoreksi.
 - **Satu perusahaan per instalasi** (single-tenant). Multi-tenant/SaaS bukan bagian dari versi ini.
-- **PPh 21 masa pajak terakhir** (Desember atau bulan karyawan berhenti, tarif progresif Pasal 17) dan **pro-rata** bagi karyawan yang masuk atau berhenti di tengah bulan sudah ada untuk kasus standar. THR, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA) belum ada (Fase 2).
+- **PPh 21 masa pajak terakhir** (Desember atau bulan karyawan berhenti, tarif progresif Pasal 17) dan **pro-rata** bagi karyawan yang masuk atau berhenti di tengah bulan sudah ada untuk kasus standar. Bukti potong dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA) belum ada (Fase 2).
 - Penguncian di level database memakai **trigger MariaDB/MySQL**, jadi tidak portabel ke PostgreSQL tanpa penulisan ulang.
 
 ## Tangkapan layar
@@ -48,6 +48,7 @@ Seluruh data pada gambar berikut fiktif (seeder demo).
 - PPh 21 TER bulanan: kategori A/B/C dipetakan dari status PTKP, tarif dibaca dari tabel resmi, dengan **penalti tanpa NPWP** (pengali dapat dikonfigurasi).
 - PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, dan data yang hilang diberi peringatan, dan perusahaan yang baru memakai aplikasi di tengah tahun memasukkan saldo awal (total akumulasi per karyawan, boleh lewat CSV). Tiga contoh resmi PMK 168/2023 menjadi test acuan.
 - Pro-rata gaji pokok dan tunjangan tetap bagi karyawan yang masuk atau berhenti di tengah bulan, dengan dua metode yang dipilih lewat konfigurasi: `calendar` (hari bekerja dibagi hari kalender) atau `working_days` (hari kerja dibagi pembagi PP 36/2021 Pasal 17, yaitu 21 atau 25). Lembur tetap memakai upah penuh sebulan, dan setiap perhitungan proporsional diberi peringatan serta tampil di slip.
+- THR keagamaan: usulan otomatis menurut Permenaker 6/2016 (masa kerja 12 bulan atau lebih mendapat 1 bulan upah, 1 sampai kurang dari 12 bulan mendapat masa kerja dibagi 12, dengan upah gaji pokok ditambah tunjangan tetap), dapat diubah HR sebelum disimpan. THR dan bonus tahunan masuk ke bruto pajak bulan itu (tarif TER mengikuti total bruto) dan tidak memengaruhi dasar iuran BPJS.
 - Semua uang berupa **bilangan bulat** (rupiah), persen dalam basis poin. Tidak ada float.
 
 **Alur persetujuan**
@@ -304,7 +305,8 @@ Tabel pendukung: `roles` dan tabel izin (paket Spatie Permission), `overtime_mul
 
 Belum ada, dan sengaja ditulis terus terang:
 
-- THR, bonus tahunan, bukti potong, dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan saldo awal untuk bulan sebelum sistem dipakai dimasukkan lewat menu Saldo Awal Pajak (total akumulasi per karyawan, boleh lewat CSV). Saldo dari bukti potong 1721-A1 pemberi kerja sebelumnya belum didukung.
+- Bukti potong dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan saldo awal untuk bulan sebelum sistem dipakai dimasukkan lewat menu Saldo Awal Pajak (total akumulasi per karyawan, boleh lewat CSV). Saldo dari bukti potong 1721-A1 pemberi kerja sebelumnya belum didukung.
+- THR hanya untuk pekerja bulanan (pekerja harian dengan upah rata-rata belum didukung), masa kerja dihitung dalam bulan penuh, dan ketentuan bagi karyawan yang berhenti dalam 30 hari sebelum hari raya perlu diverifikasi ke teks peraturan.
 - Pro-rata belum memakai kalender libur nasional (metode hari kerja menganggap setiap Senin sampai Jumat atau Sabtu sebagai hari kerja), belum ada potongan karena mangkir atau cuti tanpa upah, dan basis iuran BPJS dari upah proporsional adalah asumsi yang perlu diverifikasi.
 - Porsi BPJS perusahaan selain JKK dan JKM belum dihitung. Basis JKK/JKM memakai gaji pokok, dan perlakuan premi Kesehatan perusahaan terhadap bruto pajak belum ditetapkan.
 - Berkas pembayaran massal bank, unggah absensi dari Excel, notifikasi email, "lupa kata sandi" mandiri, 2FA, serta layar koreksi untuk periode yang sudah terkunci (tabel `payroll_adjustments` sudah ada, layarnya belum).

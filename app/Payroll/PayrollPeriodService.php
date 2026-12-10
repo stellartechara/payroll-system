@@ -51,6 +51,7 @@ final class PayrollPeriodService
             DB::table('payroll_items')->where('period_id', $periodId)->delete();
 
             $variables = DB::table('monthly_variables')->where('period_id', $periodId)->get()->keyBy('employee_id');
+            $thrPayments = DB::table('thr_payments')->where('period_id', $periodId)->pluck('amount', 'employee_id');
             $entries = DB::table('overtime_entries')->where('period_id', $periodId)
                 ->orderBy('work_date')->get()->groupBy('employee_id');
 
@@ -84,7 +85,8 @@ final class PayrollPeriodService
                 );
                 array_push($warnings, ...$overtimeWarnings);
 
-                $grossCash = $paidWage + $overtimePay + $bonus;
+                $thr = (int) ($thrPayments[$employee->id] ?? 0); // THR bagian penghasilan bruto, bukan dasar iuran BPJS
+                $grossCash = $paidWage + $overtimePay + $bonus + $thr;
                 $otherDeductions = $penalty + $cashAdvance;
 
                 $r = $calculator->calculate(new PayrollInput(
@@ -169,6 +171,7 @@ final class PayrollPeriodService
                     ['Tunjangan tetap' . $suffix, $paidAllowance],
                     ['Lembur', $overtimePay],
                     ['Bonus/insentif', $bonus],
+                    ['THR', $thr],
                     ['JHT karyawan', -$r->jht],
                     ['JP karyawan', -$r->jp],
                     ['BPJS Kesehatan karyawan', -$r->health],

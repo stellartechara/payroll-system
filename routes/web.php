@@ -5,6 +5,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\OpeningBalanceController;
+use App\Http\Controllers\ThrController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PayrollInputController;
@@ -113,6 +114,12 @@ Route::middleware(['auth', EnsureActiveUser::class, ForcePasswordChange::class])
         Route::post('/', [OpeningBalanceController::class, 'save'])->name('save');
         Route::get('/templat', [OpeningBalanceController::class, 'template'])->name('template');
         Route::post('/impor', [OpeningBalanceController::class, 'import'])->name('import');
+    });
+
+    // THR keagamaan: usulan menurut Permenaker 6/2016, hanya HR Admin.
+    Route::middleware($rolesFor('thr'))->prefix('thr')->name('thr.')->group(function () {
+        Route::get('/', [ThrController::class, 'index'])->name('index');
+        Route::post('/', [ThrController::class, 'save'])->name('save');
     });
 
     // Modul yang belum dibangun memakai halaman placeholder.
