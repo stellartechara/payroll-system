@@ -323,4 +323,4 @@ Belum ada, dan sengaja ditulis terus terang:
 
 ## Lisensi
 
-Belum ditentukan. Kode dibagikan untuk keperluan portofolio dan peninjauan. Semua hak dilindungi.
+Hak cipta © 2026 stellarTechara. Semua hak dilindungi. Kode ini dibagikan untuk keperluan portofolio dan peninjauan; penyalinan, penggunaan ulang, dan distribusi memerlukan izin tertulis dari penulis. Penulis dapat menetapkan lisensi lain di kemudian hari.
