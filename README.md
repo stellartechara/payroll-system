@@ -1,5 +1,7 @@
 # Sistem Penggajian (Payroll System)
 
+[![Tests](https://github.com/stellartechara/payroll-system/actions/workflows/tests.yml/badge.svg)](https://github.com/stellartechara/payroll-system/actions/workflows/tests.yml)
+
 Aplikasi web penggajian bulanan untuk perusahaan menengah di Indonesia: perhitungan lembur, iuran BPJS, dan PPh 21 metode TER, dengan alur persetujuan berlapis, penguncian periode, jejak audit, dan slip gaji PDF.
 
 Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji, tetapi menunjukkan bagaimana sistem yang memegang data sensitif dan uang dirancang supaya benar, dapat ditelusuri, dan sulit disalahgunakan.
@@ -313,6 +315,17 @@ Belum ada, dan sengaja ditulis terus terang:
 - Pengali lembur belum dapat diubah lewat layar (hanya lewat seeder), meskipun sudah dijaga trigger.
 - Belum divalidasi oleh praktisi pajak atau HR, dan belum diuji beban.
 - Satu perusahaan per instalasi.
+
+**Rencana v2.0** (urutan prioritas):
+
+1. Bukti potong PPh 21 (1721-A1) dan laporan pajak tahunan.
+2. Layar koreksi setelah periode terkunci (memakai tabel penyesuaian yang sudah ada).
+3. Unggah absensi dari Excel.
+4. Berkas pembayaran massal bank.
+5. Porsi BPJS perusahaan selain JKK dan JKM (butuh verifikasi tarif).
+6. Notifikasi email dan "lupa kata sandi" mandiri.
+7. Autentikasi dua faktor (2FA).
+8. Penghasilan dari pemberi kerja sebelumnya (butuh verifikasi ketentuan).
 
 **Catatan penerapan produksi** (belum dilakukan): jalankan di balik HTTPS dengan `APP_DEBUG=false`, gunakan Nginx dengan PHP-FPM, beri pengguna database hak minimum, cadangkan database dan `APP_KEY` secara terpisah, dan pertimbangkan membatasi hak `UPDATE`/`DELETE` pada tabel `audit_logs` di level database sebagai lapisan tambahan.
 
