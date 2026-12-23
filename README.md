@@ -6,7 +6,7 @@ Aplikasi web penggajian bulanan untuk perusahaan menengah di Indonesia: perhitun
 
 Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji, tetapi menunjukkan bagaimana sistem yang memegang data sensitif dan uang dirancang supaya benar, dapat ditelusuri, dan sulit disalahgunakan.
 
-> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (288 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
+> **Status:** Fase 1 (MVP) selesai, ditambah PPh 21 masa pajak terakhir dan pro-rata dari Fase 2, dan teruji (320 test otomatis). Belum pernah dipakai di produksi. Lihat [Keterbatasan](#keterbatasan-dan-rencana) sebelum menganggap angka-angkanya benar secara hukum.
 
 ## Yang perlu diketahui lebih dulu
 
@@ -199,7 +199,7 @@ php artisan test
 
 > **Peringatan:** test memakai `RefreshDatabase`, yang **menghapus seluruh isi database yang dipakai**. Pastikan `phpunit.xml` menunjuk ke `payroll_test`, bukan database kerja.
 
-288 test, mencakup antara lain:
+320 test, mencakup antara lain:
 
 - **Mesin hitung**: kasus acuan TCPAY-11, plafon BPJS, pemetaan kategori TER, penalti NPWP, lembur per hari dan batas harian, serta contoh resmi dari Penjelasan PP 58/2023.
 - **Integritas tabel TER**: rentang menyambung, tarif tidak pernah turun, titik awal dan akhir.
