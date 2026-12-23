@@ -51,6 +51,8 @@ Seluruh data pada gambar berikut fiktif (seeder demo).
 - PPh 21 masa pajak terakhir (Desember atau bulan karyawan berhenti): pajak setahun dengan tarif progresif Pasal 17 (biaya jabatan, iuran JHT dan JP, PTKP, PKP dibulatkan ke bawah ke ribuan) dikurangi pajak yang sudah dipotong. Hasil negatif dikembalikan kepada karyawan. Bulan-bulan sebelumnya wajib sudah Approved atau Paid, dan data yang hilang diberi peringatan, dan perusahaan yang baru memakai aplikasi di tengah tahun memasukkan saldo awal (total akumulasi per karyawan, boleh lewat CSV). Tiga contoh resmi PMK 168/2023 menjadi test acuan.
 - Pro-rata gaji pokok dan tunjangan tetap bagi karyawan yang masuk atau berhenti di tengah bulan, dengan dua metode yang dipilih lewat konfigurasi: `calendar` (hari bekerja dibagi hari kalender) atau `working_days` (hari kerja dibagi pembagi PP 36/2021 Pasal 17, yaitu 21 atau 25). Lembur tetap memakai upah penuh sebulan, dan setiap perhitungan proporsional diberi peringatan serta tampil di slip.
 - THR keagamaan: usulan otomatis menurut Permenaker 6/2016 (masa kerja 12 bulan atau lebih mendapat 1 bulan upah, 1 sampai kurang dari 12 bulan mendapat masa kerja dibagi 12, dengan upah gaji pokok ditambah tunjangan tetap), dapat diubah HR sebelum disimpan. THR dan bonus tahunan masuk ke bruto pajak bulan itu (tarif TER mengikuti total bruto) dan tidak memengaruhi dasar iuran BPJS.
+- Impor lembur per hari dari CSV: templat berisi karyawan periode, pemisah koma atau titik koma, tanggal 2026-03-10 atau 10/03/2026, jenis hari hari_kerja atau libur, dan durasi dalam menit. Semua baris divalidasi dengan aturan lembur yang sama seperti layar Lembur per hari, dan satu baris yang salah membatalkan seluruh impor.
+- Koreksi setelah periode terkunci: periode yang sudah disetujui atau dibayar tidak pernah diubah. HR mencatat koreksi kurang bayar (masuk bruto pajak bulan pembayaran seperti bonus, BPJS tidak berubah) atau lebih bayar (dipotong dari take home pay) pada periode Draft berikutnya, dengan alasan wajib, baris tersendiri di slip, catatan untuk pemeriksa, dan audit log. Perlakuan pajak koreksi lebih bayar adalah asumsi yang perlu diverifikasi.
 - Semua uang berupa **bilangan bulat** (rupiah), persen dalam basis poin. Tidak ada float.
 
 **Alur persetujuan**
@@ -311,7 +313,7 @@ Belum ada, dan sengaja ditulis terus terang:
 - THR hanya untuk pekerja bulanan (pekerja harian dengan upah rata-rata belum didukung), masa kerja dihitung dalam bulan penuh, dan ketentuan bagi karyawan yang berhenti dalam 30 hari sebelum hari raya perlu diverifikasi ke teks peraturan.
 - Pro-rata belum memakai kalender libur nasional (metode hari kerja menganggap setiap Senin sampai Jumat atau Sabtu sebagai hari kerja), belum ada potongan karena mangkir atau cuti tanpa upah, dan basis iuran BPJS dari upah proporsional adalah asumsi yang perlu diverifikasi.
 - Porsi BPJS perusahaan selain JKK dan JKM belum dihitung. Basis JKK/JKM memakai gaji pokok, dan perlakuan premi Kesehatan perusahaan terhadap bruto pajak belum ditetapkan.
-- Berkas pembayaran massal bank, unggah absensi dari Excel, notifikasi email, "lupa kata sandi" mandiri, 2FA, serta layar koreksi untuk periode yang sudah terkunci (tabel `payroll_adjustments` sudah ada, layarnya belum).
+- Berkas pembayaran massal bank, impor berkas Excel (.xlsx) dan data kehadiran, notifikasi email, "lupa kata sandi" mandiri, 2FA, serta reversal periode terkunci dengan otorisasi Direksi (koreksi lewat penyesuaian pada periode berikutnya sudah tersedia).
 - Pengali lembur belum dapat diubah lewat layar (hanya lewat seeder), meskipun sudah dijaga trigger.
 - Belum divalidasi oleh praktisi pajak atau HR, dan belum diuji beban.
 - Satu perusahaan per instalasi.
@@ -319,8 +321,8 @@ Belum ada, dan sengaja ditulis terus terang:
 **Rencana v2.0** (urutan prioritas):
 
 1. Bukti potong PPh 21 (1721-A1) dan laporan pajak tahunan.
-2. Layar koreksi setelah periode terkunci (memakai tabel penyesuaian yang sudah ada).
-3. Unggah absensi dari Excel.
+2. Reversal periode terkunci dengan otorisasi Direksi (koreksi lewat penyesuaian pada periode berikutnya sudah tersedia).
+3. Impor berkas Excel (.xlsx) dan data kehadiran (hadir, mangkir, cuti); impor lembur dari CSV sudah tersedia.
 4. Berkas pembayaran massal bank.
 5. Porsi BPJS perusahaan selain JKK dan JKM (butuh verifikasi tarif).
 6. Notifikasi email dan "lupa kata sandi" mandiri.
