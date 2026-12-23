@@ -39,6 +39,11 @@ final class PayrollInputsFingerprint
             ->get(['employee_id', 'work_date', 'day_type', 'minutes'])
             ->map(fn ($r) => [(int) $r->employee_id, (string) $r->work_date, $r->day_type, (int) $r->minutes])->all();
 
+        $adjustments = DB::table('payroll_adjustments')->where('target_period_id', $periodId)->orderBy('id')
+            ->get(['id', 'employee_id', 'period_id', 'amount'])
+            ->map(fn ($r) => [(int) $r->id, (int) $r->employee_id, (int) $r->period_id, (int) $r->amount])
+            ->all();
+
         $thr = DB::table('thr_payments')->where('period_id', $periodId)->orderBy('employee_id')
             ->get(['employee_id', 'holiday_date', 'amount'])
             ->map(fn ($r) => [(int) $r->employee_id, (string) $r->holiday_date, (int) $r->amount])
@@ -65,6 +70,7 @@ final class PayrollInputsFingerprint
             'overtime' => $overtime,
             'opening' => $opening,
             'thr' => $thr,
+            'adjustments' => $adjustments,
             'regulation' => $regulation,
         ], JSON_THROW_ON_ERROR));
     }

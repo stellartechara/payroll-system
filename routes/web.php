@@ -5,6 +5,8 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\OpeningBalanceController;
+use App\Http\Controllers\AdjustmentController;
+use App\Http\Controllers\OvertimeImportController;
 use App\Http\Controllers\ThrController;
 use App\Http\Controllers\ModulePlaceholderController;
 use App\Http\Controllers\PayrollController;
@@ -120,6 +122,20 @@ Route::middleware(['auth', EnsureActiveUser::class, ForcePasswordChange::class])
     Route::middleware($rolesFor('thr'))->prefix('thr')->name('thr.')->group(function () {
         Route::get('/', [ThrController::class, 'index'])->name('index');
         Route::post('/', [ThrController::class, 'save'])->name('save');
+    });
+
+    // Impor lembur per hari dari CSV, hanya HR Admin.
+    Route::middleware($rolesFor('impor-lembur'))->prefix('impor-lembur')->name('overtime-import.')->group(function () {
+        Route::get('/', [OvertimeImportController::class, 'index'])->name('index');
+        Route::get('/templat', [OvertimeImportController::class, 'template'])->name('template');
+        Route::post('/', [OvertimeImportController::class, 'import'])->name('import');
+    });
+
+    // Koreksi periode terkunci: dibayarkan atau dipotong pada periode Draft berikutnya, hanya HR Admin.
+    Route::middleware($rolesFor('koreksi'))->prefix('koreksi')->name('adjustments.')->group(function () {
+        Route::get('/', [AdjustmentController::class, 'index'])->name('index');
+        Route::post('/', [AdjustmentController::class, 'store'])->name('store');
+        Route::delete('/{adjustment}', [AdjustmentController::class, 'destroy'])->whereNumber('adjustment')->name('destroy');
     });
 
     // Modul yang belum dibangun memakai halaman placeholder.

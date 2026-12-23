@@ -52,6 +52,9 @@ final class PayrollPeriodService
 
             $variables = DB::table('monthly_variables')->where('period_id', $periodId)->get()->keyBy('employee_id');
             $thrPayments = DB::table('thr_payments')->where('period_id', $periodId)->pluck('amount', 'employee_id');
+            $adjustments = DB::table('payroll_adjustments')->where('target_period_id', $periodId)->orderBy('id')->get()->groupBy('employee_id');
+            $adjustmentSources = DB::table('payroll_periods')
+                ->whereIn('id', $adjustments->flatten(1)->pluck('period_id')->unique()->all())->get()->keyBy('id');
             $entries = DB::table('overtime_entries')->where('period_id', $periodId)
                 ->orderBy('work_date')->get()->groupBy('employee_id');
 
@@ -86,8 +89,11 @@ final class PayrollPeriodService
                 array_push($warnings, ...$overtimeWarnings);
 
                 $thr = (int) ($thrPayments[$employee->id] ?? 0); // THR bagian penghasilan bruto, bukan dasar iuran BPJS
-                $grossCash = $paidWage + $overtimePay + $bonus + $thr;
-                $otherDeductions = $penalty + $cashAdvance;
+                $adjustRows = $adjustments->get($employee->id, collect());
+                $adjustAdd = (int) $adjustRows->where('amount', '>', 0)->sum('amount');    // kurang bayar: masuk bruto pajak bulan ini
+                $adjustSub = -(int) $adjustRows->where('amount', '<', 0)->sum('amount');   // lebih bayar: potongan, tidak mengubah pajak
+                $grossCash = $paidWage + $overtimePay + $bonus + $thr + $adjustAdd;
+                $otherDeductions = $penalty + $cashAdvance + $adjustSub;
 
                 $r = $calculator->calculate(new PayrollInput(
                     ptkpStatus: $employee->ptkp_status,
@@ -179,6 +185,18 @@ final class PayrollPeriodService
                     ['Denda', -$penalty],
                     ['Kasbon', -$cashAdvance],
                 ];
+
+                foreach ($adjustRows as $adjustment) {
+                    $source = $adjustmentSources->get($adjustment->period_id);
+                    $sourceLabel = $source === null ? 'periode lalu' : $this->monthLabel((int) $source->year, (int) $source->month);
+                    $amount = (int) $adjustment->amount;
+                    $lines[] = [$amount > 0 ? "Koreksi gaji {$sourceLabel}" : "Pengembalian kelebihan bayar {$sourceLabel}", $amount];
+                    $warnings[] = sprintf(
+                        '%s: koreksi periode %s %s Rp%s diterapkan (%s).',
+                        $employee->name, $sourceLabel, $amount > 0 ? 'kurang bayar' : 'lebih bayar',
+                        number_format(abs($amount), 0, ',', '.'), $adjustment->reason
+                    );
+                }
 
                 $rows = [];
                 foreach ($lines as [$label, $amount]) {
