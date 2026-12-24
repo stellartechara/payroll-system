@@ -333,7 +333,7 @@ Belum ada, dan sengaja ditulis terus terang:
 
 ## Dokumentasi
 
-- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf) (versi 2.5, 11 Desember 2026)
+- Spesifikasi kebutuhan perangkat lunak (SRS): [docs/SRS-sistem-penggajian.pdf](docs/SRS-sistem-penggajian.pdf) (versi 2.6, 23 Desember 2026)
 - Aturan data regulasi dan cara memperbarui tabel TER: `database/data/README.md`.
 
 ## Lisensi
