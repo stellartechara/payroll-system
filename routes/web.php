@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\AdjustmentController;
+use App\Http\Controllers\Bpa1Controller;
 use App\Http\Controllers\OvertimeImportController;
 use App\Http\Controllers\ThrController;
 use App\Http\Controllers\ModulePlaceholderController;
@@ -136,6 +137,13 @@ Route::middleware(['auth', EnsureActiveUser::class, ForcePasswordChange::class])
         Route::get('/', [AdjustmentController::class, 'index'])->name('index');
         Route::post('/', [AdjustmentController::class, 'store'])->name('store');
         Route::delete('/{adjustment}', [AdjustmentController::class, 'destroy'])->whereNumber('adjustment')->name('destroy');
+    });
+
+    // Rekap BPA1: lembar kerja bukti pemotongan PPh 21 (bukan bukti resmi), hanya HR Admin.
+    Route::middleware($rolesFor('rekap-bpa1'))->prefix('rekap-bpa1')->name('bpa1.')->group(function () {
+        Route::get('/', [Bpa1Controller::class, 'index'])->name('index');
+        Route::get('/csv', [Bpa1Controller::class, 'csv'])->name('csv');
+        Route::get('/{employee}', [Bpa1Controller::class, 'worksheet'])->whereNumber('employee')->name('worksheet');
     });
 
     // Modul yang belum dibangun memakai halaman placeholder.

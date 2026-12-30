@@ -19,6 +19,7 @@ return [
         'thr' => ['title' => 'THR', 'roles' => ['hr_admin'], 'route' => 'thr.index'],
         'impor-lembur' => ['title' => 'Impor Lembur', 'roles' => ['hr_admin'], 'route' => 'overtime-import.index'],
         'koreksi' => ['title' => 'Koreksi', 'roles' => ['hr_admin'], 'route' => 'adjustments.index'],
+        'rekap-bpa1' => ['title' => 'Rekap BPA1', 'roles' => ['hr_admin'], 'route' => 'bpa1.index'],
         'berkas-bank' => ['title' => 'Berkas Pembayaran Bank', 'roles' => ['director']],
         'audit-log' => ['title' => 'Audit Log', 'roles' => ['manager', 'super_admin'], 'route' => 'audit-log.index'],
         'parameter-regulasi' => ['title' => 'Parameter Regulasi', 'roles' => ['super_admin'], 'route' => 'regulation.index'],
