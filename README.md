@@ -12,7 +12,7 @@ Proyek ini dibuat sebagai **portofolio**. Fokusnya bukan sekadar menghitung gaji
 
 - **Bukan nasihat pajak atau hukum.** Tabel TER PPh 21 ditranskripsi dari Lampiran A, B, dan C PP No. 58 Tahun 2023. Seluruh **tarif dan batas upah BPJS** serta **pengali lembur** pada data awal adalah nilai ilustrasi dan **belum divalidasi oleh praktisi pajak atau HR**. Semuanya disimpan sebagai parameter berversi, bukan ditanam di kode, supaya mudah dikoreksi.
 - **Satu perusahaan per instalasi** (single-tenant). Multi-tenant/SaaS bukan bagian dari versi ini.
-- **PPh 21 masa pajak terakhir** (Desember atau bulan karyawan berhenti, tarif progresif Pasal 17) dan **pro-rata** bagi karyawan yang masuk atau berhenti di tengah bulan sudah ada untuk kasus standar. Bukti potong dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA) belum ada (Fase 2).
+- **PPh 21 masa pajak terakhir** (Desember atau bulan karyawan berhenti, tarif progresif Pasal 17) dan **pro-rata** bagi karyawan yang masuk atau berhenti di tengah bulan sudah ada untuk kasus standar. Berkas impor XML untuk Coretax dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA) belum ada (Fase 2).
 - Penguncian di level database memakai **trigger MariaDB/MySQL**, jadi tidak portabel ke PostgreSQL tanpa penulisan ulang.
 
 ## Tangkapan layar
@@ -53,6 +53,7 @@ Seluruh data pada gambar berikut fiktif (seeder demo).
 - THR keagamaan: usulan otomatis menurut Permenaker 6/2016 (masa kerja 12 bulan atau lebih mendapat 1 bulan upah, 1 sampai kurang dari 12 bulan mendapat masa kerja dibagi 12, dengan upah gaji pokok ditambah tunjangan tetap), dapat diubah HR sebelum disimpan. THR dan bonus tahunan masuk ke bruto pajak bulan itu (tarif TER mengikuti total bruto) dan tidak memengaruhi dasar iuran BPJS.
 - Impor lembur per hari dari CSV: templat berisi karyawan periode, pemisah koma atau titik koma, tanggal 2026-03-10 atau 10/03/2026, jenis hari hari_kerja atau libur, dan durasi dalam menit. Semua baris divalidasi dengan aturan lembur yang sama seperti layar Lembur per hari, dan satu baris yang salah membatalkan seluruh impor.
 - Koreksi setelah periode terkunci: periode yang sudah disetujui atau dibayar tidak pernah diubah. HR mencatat koreksi kurang bayar (masuk bruto pajak bulan pembayaran seperti bonus, BPJS tidak berubah) atau lebih bayar (dipotong dari take home pay) pada periode Draft berikutnya, dengan alasan wajib, baris tersendiri di slip, catatan untuk pemeriksa, dan audit log. Perlakuan pajak koreksi lebih bayar adalah asumsi yang perlu diverifikasi.
+- Rekap BPA1: lembar kerja per karyawan (PDF) dan CSV seluruh karyawan berisi angka bagian B formulir bukti pemotongan PPh 21 pegawai tetap (angka 8 sampai 23, rincian penghasilan, dan identitas pemotong dari pengaturan), dihitung dari periode yang sudah terkunci. Ini bukan bukti potong resmi: dokumen yang sah hanya diterbitkan lewat Coretax (e-Bupot). NIK dan NPWP disamarkan, dan setiap catatan yang perlu diperiksa (saldo awal, tanpa NPWP, lebih potong, kurang dari setahun) ditandai.
 - Semua uang berupa **bilangan bulat** (rupiah), persen dalam basis poin. Tidak ada float.
 
 **Alur persetujuan**
@@ -309,7 +310,7 @@ Tabel pendukung: `roles` dan tabel izin (paket Spatie Permission), `overtime_mul
 
 Belum ada, dan sengaja ditulis terus terang:
 
-- Bukti potong dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan saldo awal untuk bulan sebelum sistem dipakai dimasukkan lewat menu Saldo Awal Pajak (total akumulasi per karyawan, boleh lewat CSV). Saldo dari bukti potong 1721-A1 pemberi kerja sebelumnya belum didukung.
+- Berkas impor XML untuk Coretax (bukti potong resmi hanya dapat diterbitkan lewat Coretax) dan penyetahunan bagi pegawai yang kewajiban pajaknya mulai atau berakhir di tengah tahun (mis. WNA). PPh 21 masa pajak terakhir memakai status PTKP saat ini (belum ada riwayat perubahan status) dan saldo awal untuk bulan sebelum sistem dipakai dimasukkan lewat menu Saldo Awal Pajak (total akumulasi per karyawan, boleh lewat CSV). Saldo dari bukti potong 1721-A1 pemberi kerja sebelumnya belum didukung.
 - THR hanya untuk pekerja bulanan (pekerja harian dengan upah rata-rata belum didukung), masa kerja dihitung dalam bulan penuh, dan ketentuan bagi karyawan yang berhenti dalam 30 hari sebelum hari raya perlu diverifikasi ke teks peraturan.
 - Pro-rata belum memakai kalender libur nasional (metode hari kerja menganggap setiap Senin sampai Jumat atau Sabtu sebagai hari kerja), belum ada potongan karena mangkir atau cuti tanpa upah, dan basis iuran BPJS dari upah proporsional adalah asumsi yang perlu diverifikasi.
 - Porsi BPJS perusahaan selain JKK dan JKM belum dihitung. Basis JKK/JKM memakai gaji pokok, dan perlakuan premi Kesehatan perusahaan terhadap bruto pajak belum ditetapkan.
@@ -320,7 +321,7 @@ Belum ada, dan sengaja ditulis terus terang:
 
 **Rencana v2.0** (urutan prioritas):
 
-1. Bukti potong PPh 21 (1721-A1) dan laporan pajak tahunan.
+1. Berkas impor XML untuk Coretax (lembar kerja dan CSV rekap BPA1 sudah tersedia) dan pelaporan SPT Masa.
 2. Reversal periode terkunci dengan otorisasi Direksi (koreksi lewat penyesuaian pada periode berikutnya sudah tersedia).
 3. Impor berkas Excel (.xlsx) dan data kehadiran (hadir, mangkir, cuti); impor lembur dari CSV sudah tersedia.
 4. Berkas pembayaran massal bank.
